@@ -1,8 +1,18 @@
 # ShadowRay · Android
 
+**简体中文** | [English](README.en.md)
+
 **[下载 Android 安装包](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.2/ShadowRay-0.3.2.apk)** · [所有版本及校验文件](https://github.com/PHITIM/ShadowRay/releases) · [安装与使用](docs/USAGE.md) · [环境与打包](docs/BUILD.md) · [下载 v0.3.2 源码](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.2.zip)
 
 适用于 Android 10–16 的多协议客户端。请自备可信节点或订阅。普通用户下载 **ShadowRay-0.3.2.apk** 即可，支持 arm64-v8a、armeabi-v7a、x86 和 x86_64。源码压缩包供开发者使用。
+
+## 产品截图
+
+| 连接概览 | 节点管理 | 分流设置 |
+| :---: | :---: | :---: |
+| [![连接概览](docs/screenshots/overview.png)](docs/screenshots/overview.png) | [![节点管理](docs/screenshots/nodes.png)](docs/screenshots/nodes.png) | [![分流设置](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+
+安卓真机截图，节点、连接状态、流量和延迟均为演示数据。点击图片可查看大图。
 
 > 已安装早期调试版的用户请先保存节点原始链接或配置。正式版签名不同，不能直接覆盖调试版。卸载会清除本地数据，详见[迁移说明](docs/USAGE.md#升级与迁移)。
 

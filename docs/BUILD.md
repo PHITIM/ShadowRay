@@ -1,5 +1,7 @@
 # ShadowRay 构建指南
 
+**简体中文** | [English](BUILD.en.md)
+
 [项目首页](../README.md) · [直接下载安装](https://github.com/PHITIM/ShadowRay/releases/latest) · [第三方源码](THIRD_PARTY.md)
 
 ## 1. 环境

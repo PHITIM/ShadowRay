@@ -1,5 +1,7 @@
 # ShadowRay 使用指南
 
+**简体中文** | [English](USAGE.en.md)
+
 [返回首页](../README.md) · [下载最新版](https://github.com/PHITIM/ShadowRay/releases/latest) · [自行构建](BUILD.md)
 
 ## 安装

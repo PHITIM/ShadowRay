@@ -1,5 +1,7 @@
 # 第三方组件与源码
 
+**简体中文** | [English](THIRD_PARTY.en.md)
+
 ShadowRay 自有代码使用 [GPL-3.0-only](../LICENSE)。本页记录 v0.3.2 的主要组件。各上游组件的版权和许可证保持不变。
 
 [发布页](https://github.com/PHITIM/ShadowRay/releases/tag/v0.3.2)提供应用源码及 `ShadowRay-upstream-0.3.2.zip`。后者包含以下上游项目的源码快照、完整规则文件、提取脚本及许可。预编译 Android 核心的固定下载地址和 SHA-256 见 [fetch_core.py](../tools/fetch_core.py) 与 [fetch_mihomo.py](../tools/fetch_mihomo.py)。
