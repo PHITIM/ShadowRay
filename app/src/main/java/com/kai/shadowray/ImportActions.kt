@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** 相册图片和自动化测试共用同一套二维码解码流程。 */
 object QrDecoder {
     fun decode(bitmap: Bitmap): String {
         val w = bitmap.width
@@ -32,6 +33,7 @@ object QrDecoder {
         val pixels = IntArray(w * h)
         bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
         val source = RGBLuminanceSource(w, h, pixels)
+        // 同时尝试原图和反色图，兼容深色背景的二维码。
         for (image in listOf(source, source.invert())) {
             try {
                 return QRCodeReader().decode(BinaryBitmap(HybridBinarizer(image)),
@@ -42,17 +44,48 @@ object QrDecoder {
     }
 }
 
+/** 扫码、选图和粘贴共用确认对话框，确认后才将内容交给导入器。 */
 @Composable
 fun ImportActions(enabled: Boolean, onImport: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var draft by remember { mutableStateOf<String?>(null) }
+    var asProxy by remember { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
     fun message(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
     fun preview(value: String?) {
         if (value.isNullOrBlank()) message("未识别到二维码，请使用清晰的原图")
-        else draft = value.trim()
+        else {
+            draft = value.trim()
+            asProxy = isProxy(value.trim())
+        }
     }
+    // 通过系统文件选择器读取用户选中的单对端 WireGuard 配置。
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch {
+            reading = true
+            val data = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+                        // 额外读取一个字符，用于区分刚好达到上限与超长输入。
+                        val buffer = CharArray(65537)
+                        var size = 0
+                        while (size < buffer.size) {
+                            val n = reader.read(buffer, size, buffer.size - size)
+                            if (n < 0) break
+                            size += n
+                        }
+                        require(size <= 65536)
+                        String(buffer,0,size).trim().removePrefix("\uFEFF").trim()
+                    }
+                }.getOrNull()
+            }
+            reading = false
+            if (data != null && data.startsWith("[Interface]",true)) draft = data
+            else message("请选择 64 KB 以内的 WireGuard 配置文件")
+        }
+    }
+    // 区分用户取消和相机权限缺失，后者提示可从相册导入。
     val camera = rememberLauncherForActivityResult(ScanContract()) { result ->
         if (result.contents != null) preview(result.contents)
         else if (result.originalIntent?.getBooleanExtra("MISSING_CAMERA_PERMISSION", false) == true)
@@ -64,6 +97,7 @@ fun ImportActions(enabled: Boolean, onImport: (String) -> Unit) {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val source = ImageDecoder.createSource(context.contentResolver, uri)
+                    // 限制最长边并使用软件位图，便于解码器直接读取像素。
                     val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                         val longest = maxOf(info.size.width, info.size.height)
@@ -89,7 +123,7 @@ fun ImportActions(enabled: Boolean, onImport: (String) -> Unit) {
                         0 -> camera.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                             .setOrientationLocked(false).setPrompt("将节点二维码放入框内").setBeepEnabled(false))
                         1 -> gallery.launch("image/*")
-                        else -> draft = ""
+                        else -> { asProxy = false; draft = "" }
                     }
                 }.padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icon, null, Modifier.size(25.dp), tint = if (active) Ice else Pearl.copy(.65f))
@@ -100,18 +134,39 @@ fun ImportActions(enabled: Boolean, onImport: (String) -> Unit) {
         }
     }
     draft?.let { value ->
+        // 单条 HTTPS 地址可能是订阅，也可能是代理，允许用户修改判断。
+        val https = value.trim().startsWith("https://") && !value.trim().contains('\n')
         AlertDialog(onDismissRequest = { draft = null }, title = { Text("导入节点") },
+            properties = androidx.compose.ui.window.DialogProperties(securePolicy = androidx.compose.ui.window.SecureFlagPolicy.SecureOn),
             text = {
                 Column {
-                    Text("仅导入可信来源。确认后会访问填写的 HTTPS 订阅地址。", style = MaterialTheme.typography.bodySmall)
+                    Text("可粘贴分享链接、Base64 或单对端 WireGuard 配置。", style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(value, { draft = it }, modifier = Modifier.fillMaxWidth(),
-                        minLines = 3, maxLines = 7, placeholder = { Text("分享链接、Base64 或 HTTPS 订阅地址") })
+                    OutlinedTextField(value, { draft = it; asProxy = isProxy(it.trim()) }, modifier = Modifier.fillMaxWidth(),
+                        minLines = 2, maxLines = 5, placeholder = { Text("分享链接或 HTTPS 订阅地址") })
+                    if (https) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Switch(checked = asProxy, onCheckedChange = { asProxy = it })
+                            Text(if (asProxy) "  作为 HTTPS 代理" else "  确认后访问订阅地址", fontSize = 13.sp)
+                        }
+                    } else TextButton(enabled = !reading, onClick = { filePicker.launch("*/*") }) {
+                        Text("选择 WireGuard .conf 文件")
+                    }
                 }
             },
             confirmButton = {
-                TextButton(enabled = active && value.isNotBlank(), onClick = { draft = null; onImport(value) }) { Text("确认导入") }
+                TextButton(enabled = active && value.isNotBlank(), onClick = {
+                    draft = null
+                    onImport(if (https && asProxy) "https-proxy://" + value.trim().removePrefix("https://") else value)
+                }) { Text("确认导入") }
             },
             dismissButton = { TextButton(onClick = { draft = null }) { Text("取消") } })
     }
+}
+
+/** 含凭据或仅指定主机和端口时优先按代理预选。 */
+private fun isProxy(text: String): Boolean {
+    if (!text.startsWith("https://") || '\n' in text) return false
+    val uri = android.net.Uri.parse(text)
+    return uri.userInfo != null || (uri.port > 0 && uri.path.orEmpty() in setOf("", "/") && uri.query == null)
 }

@@ -1,3 +1,4 @@
+# 从固定版本的 GeoSite 和 GeoIP 文件提取完整的规则分组。
 """Extract complete GeoSite/GeoIP protobuf entries from the pinned release."""
 from pathlib import Path
 import hashlib
@@ -8,6 +9,7 @@ root = Path(__file__).resolve().parents[1]
 assets = root / "app/src/main/assets"
 
 
+# 读取变长整数，同时返回下一字段的起始偏移量。
 def varint(data, pos):
     value = 0
     for shift in range(0, 64, 7):
@@ -19,6 +21,7 @@ def varint(data, pos):
     raise ValueError("invalid protobuf varint")
 
 
+# 优先复用本地缓存，无论来源如何都要核对上游文件摘要。
 def pack(file, digest, codes):
     src = root / "work" / file
     if not src.exists():
@@ -31,6 +34,7 @@ def pack(file, digest, codes):
     entries = {}
     while i < len(data):
         start = i
+        # 只接受预期的长度前缀字段，避免把其他格式当作规则列表。
         if data[i] != 10:
             raise ValueError("invalid list tag")
         length, pos = varint(data, i + 1)
@@ -39,8 +43,10 @@ def pack(file, digest, codes):
             raise ValueError("invalid code tag")
         size, pos = varint(data, pos + 1)
         code = data[pos:pos + size].decode().upper()
+        # 保留条目的完整二进制编码，避免重序列化时丢失未知字段。
         if code in codes:
             entries[code] = data[start:i]
+    # 缺少任何目标分组时都不能覆盖内置规则。
     if entries.keys() != set(codes):
         raise ValueError(entries.keys())
     output = b"".join(entries.values())

@@ -1,4 +1,5 @@
 <data-extraction-rules>
+    <!-- 云备份和设备迁移都排除含节点地址与凭据的偏好文件。 -->
     <cloud-backup>
         <exclude domain="sharedpref" path="shadowray.xml"/>
     </cloud-backup>

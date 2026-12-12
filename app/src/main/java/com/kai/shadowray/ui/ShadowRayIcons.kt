@@ -9,7 +9,25 @@ import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
+/** 图标共享线宽和圆角端点，路径坐标统一使用 24 × 24 画布。 */
 internal object ShadowRayIcons {
+    val Eye = outline("Eye") {
+        moveTo(2f,12f)
+        curveTo(7f,3f,17f,3f,22f,12f)
+        curveTo(17f,21f,7f,21f,2f,12f)
+        moveTo(12f,9f)
+        curveTo(16f,9f,16f,15f,12f,15f)
+        curveTo(8f,15f,8f,9f,12f,9f)
+    }
+    // 断开的轮廓为斜线留白，缩小后仍可区分显示和隐藏。
+    val EyeOff = outline("EyeOff") {
+        moveTo(3f,3f); lineTo(21f,21f)
+        moveTo(6f,8f); curveTo(4f,9f,3f,10f,2f,12f)
+        curveTo(5f,17f,10f,20f,16f,18f)
+        moveTo(9f,6f); curveTo(14f,4f,19f,7f,22f,12f)
+        lineTo(19f,16f)
+        moveTo(10f,10f); curveTo(7f,13f,11f,17f,14f,14f)
+    }
     val Globe = outline("Globe") {
         moveTo(12f, 2f)
         curveTo(25.3f,2f,25.3f,22f,12f,22f)
@@ -75,6 +93,7 @@ internal object ShadowRayIcons {
         horizontalLineTo(20f); verticalLineTo(16f)
     }
 
+    /** 此处只定义轮廓，具体颜色由页面根据交互状态指定。 */
     private fun outline(name: String, draw: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             path(

@@ -17,6 +17,7 @@ import com.kai.shadowray.data.NodeDraft
 import com.kai.shadowray.data.ProxyNode
 import kotlinx.coroutines.*
 
+/** 编辑期间保留独立草稿，取消时不修改已保存的节点。 */
 @Composable
 fun NodeEditor(node: ProxyNode, save: (ProxyNode) -> String?, dismiss: () -> Unit) {
     val draft = remember(node) { NodeDraft(node) }
@@ -25,6 +26,7 @@ fun NodeEditor(node: ProxyNode, save: (ProxyNode) -> String?, dismiss: () -> Uni
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var reveal by remember { mutableStateOf(false) }
+    /** 统一输入框样式，凭据类字段按需遮盖。 */
     @Composable fun field(key: String, label: String, secret: Boolean = false) {
         OutlinedTextField(value = fields[key].orEmpty(), onValueChange = { fields[key] = it; error = null },
             label = { Text(label) }, singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth(),
@@ -35,6 +37,7 @@ fun NodeEditor(node: ProxyNode, save: (ProxyNode) -> String?, dismiss: () -> Uni
             }),
             visualTransformation = if (secret && !reveal) PasswordVisualTransformation() else VisualTransformation.None)
     }
+    /** 枚举值使用下拉选择，避免拼写错误导致核心拒绝配置。 */
     @Composable fun choice(key: String, title: String, options: List<String>) {
         var expanded by remember { mutableStateOf(false) }
         Box {
@@ -55,14 +58,23 @@ fun NodeEditor(node: ProxyNode, save: (ProxyNode) -> String?, dismiss: () -> Uni
     AlertDialog(
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         onDismissRequest = { if (!saving) dismiss() },
-        title = { Text("编辑 ${node.protocol.uppercase()} 节点") },
+        title = { Text("编辑 ${node.title} 节点") },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 510.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 field("name", "节点名称")
                 field("address", "服务器地址")
                 field("port", "端口")
+                // 扩展协议按字段表生成表单，保持导入参数与可编辑项一致。
+                val extra = com.kai.shadowray.data.ExtraProtocols.fields[node.protocol]
+                if (extra != null) {
+                    for (key in extra) {
+                        field("extra.$key", com.kai.shadowray.data.ExtraProtocols.labels.getValue(key),
+                            key in setOf("pass","password","secretKey","preSharedKey","uuid","token","protocol-param"))
+                    }
+                } else {
                 when (node.protocol) {
+                    "hysteria" -> field("hysteria.auth", "认证密码", true)
                     "vless", "vmess" -> {
                         field("auth.id", "用户 ID / UUID", true)
                         if (node.protocol == "vless") {
@@ -75,8 +87,8 @@ fun NodeEditor(node: ProxyNode, save: (ProxyNode) -> String?, dismiss: () -> Uni
                         if (node.protocol == "shadowsocks") field("auth.method", "加密方式")
                     }
                 }
-                TextButton(onClick = { reveal = !reveal }) { Text(if (reveal) "隐藏凭据" else "显示凭据") }
-                choice("network", "传输协议", listOf("raw", "ws", "grpc", "xhttp", "httpupgrade", "kcp"))
+                // Hysteria2 固定传输和安全层，只开放相应的参数。
+                if (node.protocol != "hysteria") choice("network", "传输协议", listOf("raw", "ws", "grpc", "xhttp", "httpupgrade", "kcp"))
                 when (val net = fields["network"]) {
                     "raw" -> Text("raw 即 TCP", style = MaterialTheme.typography.bodySmall)
                     "ws", "httpupgrade", "xhttp" -> {
@@ -91,7 +103,7 @@ fun NodeEditor(node: ProxyNode, save: (ProxyNode) -> String?, dismiss: () -> Uni
                     }
                     "kcp" -> { field("kcp.mtu", "MTU"); field("kcp.tti", "TTI") }
                 }
-                choice("security", "传输安全", listOf("none", "tls", "reality"))
+                if (node.protocol != "hysteria") choice("security", "传输安全", listOf("none", "tls", "reality"))
                 val security = fields["security"]
                 if (security == "tls" || security == "reality") {
                     field("$security.serverName", "服务器名称 · SNI")
@@ -107,6 +119,8 @@ fun NodeEditor(node: ProxyNode, save: (ProxyNode) -> String?, dismiss: () -> Uni
                         field("reality.mldsa65Verify", "ML-DSA-65 校验值")
                     }
                 }
+                }
+                TextButton(onClick = { reveal = !reveal }) { Text(if (reveal) "隐藏凭据" else "显示凭据") }
             }
         },
         dismissButton = { TextButton(onClick = dismiss, enabled = !saving) { Text("取消") } },
@@ -114,6 +128,7 @@ fun NodeEditor(node: ProxyNode, save: (ProxyNode) -> String?, dismiss: () -> Uni
             Column {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 TextButton(enabled = !saving, onClick = {
+                    // 提交前复制当前字段，后台校验期间不再读取界面的可变状态。
                     val snapshot = fields.toMap()
                     saving = true
                     scope.launch {

@@ -5,6 +5,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -19,6 +25,7 @@ import com.kai.shadowray.ads.NativeAdCard
 import com.kai.shadowray.ui.*
 import com.kai.shadowray.viewmodel.MainViewModel
 
+/** 概览页只读取界面状态，连接、选节点和打开设置均由外层处理。 */
 @Composable
 internal fun HomeScreen(
     state: MainViewModel.UiState,
@@ -30,6 +37,7 @@ internal fun HomeScreen(
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val height = maxHeight
+        // 按可用高度缩放电源按钮，限制极端屏幕下的尺寸。
         val diameter = (height * .35f).coerceIn(184.dp, 258.dp)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = height)
             .padding(horizontal = 20.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -67,6 +75,7 @@ internal fun HomeScreen(
                     }, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(5.dp))
+                // 计时来自 VPN 服务，页面重建时不会从零开始。
                 val seconds = state.vpn.seconds
                 Text(when {
                     state.connected -> "%02d:%02d:%02d".format(seconds / 3600, seconds / 60 % 60, seconds % 60)
@@ -83,18 +92,15 @@ internal fun HomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RoundIcon(ShadowRayIcons.Globe, Ice)
                             Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("当前节点", color = Pearl, fontSize = 12.sp)
-                                Text(state.selectedNodeName, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+                            // 名称区域单独处理显隐，卡片剩余部分保留选节点操作。
+                            CurrentNodeName(state.selectedNodeName, state.selected?.id, Modifier.weight(1f))
                             Icon(ShadowRayIcons.Next, "选择节点", Modifier.size(19.dp), tint = Pearl)
                         }
                         HorizontalDivider(Modifier.padding(vertical = 13.dp), color = Color.White.copy(.15f))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             val selected = state.selected
                             Text(if (selected == null) "扫码或粘贴分享链接" else
-                                selected.protocol.uppercase() + if (selected.ipv4Only) "   ·   IPv4" else "   ·   双栈",
+                                selected.title + if (selected.ipv4Only) "   ·   IPv4" else "   ·   双栈",
                                 Modifier.weight(1f), color = Pearl, fontSize = 13.sp)
                             if (selected != null) {
                                 Icon(ShadowRayIcons.Speed, "HTTPS 延迟", Modifier.size(17.dp), tint = Ice)
@@ -113,6 +119,32 @@ internal fun HomeScreen(
     }
 }
 
+/** 只在概览层遮盖地址，保留原始名称供节点列表和编辑页使用。 */
+@Composable
+private fun CurrentNodeName(name: String, id: String?, modifier: Modifier) {
+    val masked = remember(name) { maskNodeIp(name) }
+    // 明文状态只在当前节点和当前页面内有效，不写入可恢复状态。
+    var visible by remember(id, name) { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { visible = false }
+    // 名称中没有 IP 时不拦截点击，让父卡片处理跳转。
+    val toggle = if (masked == name) Modifier else Modifier.clickable(
+        onClickLabel = if (visible) "隐藏 IP" else "显示 IP",
+        role = androidx.compose.ui.semantics.Role.Button
+    ) { visible = !visible }
+    Row(modifier.then(toggle).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("当前节点", color = Pearl, fontSize = 12.sp)
+            Text(if (visible) name else masked, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = if (visible) 3 else 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (masked != name) {
+            Icon(if (visible) ShadowRayIcons.Eye else ShadowRayIcons.EyeOff,
+                null, Modifier.padding(horizontal = 12.dp).size(21.dp), tint = Ice)
+        }
+    }
+}
+
+/** 统一圆形图标的底色、描边和尺寸，供各页面复用。 */
 @Composable
 internal fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color) {
     Box(Modifier.size(43.dp).background(tint.copy(.15f), CircleShape)
@@ -121,6 +153,7 @@ internal fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, ti
     }
 }
 
+/** 绘制最近的上传或下载速率，采样点来自同一条服务状态流。 */
 @Composable
 private fun Traffic(title: String, value: String, tint: Color, samples: List<Long>, upload: Boolean, modifier: Modifier) {
     Glass(modifier, radius = 24) {
@@ -133,6 +166,7 @@ private fun Traffic(title: String, value: String, tint: Color, samples: List<Lon
             Text(value, Modifier.padding(start = 16.dp, end = 8.dp, top = 3.dp), fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Canvas(Modifier.fillMaxWidth().height(34.dp)) {
+                // 设置纵轴下限，避免低流量抖动占满整张图。
                 val peak = (samples.maxOrNull() ?: 0L).coerceAtLeast(1024L)
                 val path = Path()
                 for (i in 0..23) {

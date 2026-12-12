@@ -7,6 +7,7 @@ import java.io.File
 class RulePackTest {
     @get:Rule val tmp = TemporaryFolder()
 
+    /** 本地有完整发行文件时，验证提取结果与安装包内置版本逐字节一致。 */
     @Test fun extractRelease() {
         val digests = mapOf(
             "geoip.dat" to "51f2d65dc6427334235b09e1477963c087241d25f0c16bbf9da744d1f4b51013",
@@ -21,6 +22,7 @@ class RulePackTest {
         }
     }
 
+    /** 使用小型模拟条目验证摘要错误、缺失分组和异常输入的处理。 */
     @Test fun rejectsWrongHashMissingGroupAndTruncation() {
         val file = tmp.newFile("geosite.dat")
         val input = byteArrayOf(10, 6, 10, 2, 67, 78, 18, 0)

@@ -4,7 +4,7 @@ ShadowRay 是基于 Xray-core 的 Android VPN 客户端。界面使用 Kotlin �
 
 | 项目 | 当前配置 |
 | --- | --- |
-| 版本 | 0.2.0（versionCode 11，调试版） |
+| 版本 | 0.3.1（versionCode 13，调试版） |
 | 应用 ID | `com.kai.shadowray` |
 | 兼容目标 | Android 10–16，最低 API 29，编译和目标 API 36 |
 | 默认网络设置 | 规则分流、仅 IPv4、加密 DNS |
@@ -15,14 +15,15 @@ ShadowRay 是基于 Xray-core 的 Android VPN 客户端。界面使用 Kotlin �
 Windows 负责 Android Studio、Compose 预览、Gradle 构建和 ADB 调试。WSL2 Ubuntu 24.04 可用于下载依赖、处理规则和开发 Go 代码。使用预编译核心时无需安装 Go 或 NDK。
 
 1. 安装 JDK 17 和 Android SDK，在 SDK Manager 中安装 Android 36 平台、Build Tools 36.0.0 和 Platform Tools。
-2. 在仓库根目录执行以下命令。下载脚本依赖 Python 3 标准库，会校验发行压缩包和 AAR 的 SHA-256。重复执行时只检查已有文件，校验失败会停止。
+2. 在仓库根目录执行以下命令。下载脚本依赖 Python 3 标准库，会校验发行压缩包和 AAR 的 SHA-256。辅助核心脚本会重新下载四种架构的压缩包，校验失败会停止。
 3. 用 Android Studio 打开仓库根目录，选择 JDK 17 同步 Gradle。命令行构建时确保 `JAVA_HOME` 指向 JDK 17，`ANDROID_HOME` 指向 SDK，或由 Android Studio 生成本机的 `local.properties`。
 
 ```powershell
 # 在 Windows PowerShell 里使用 WSL2 的 Python
 wsl -d Ubuntu-24.04 --exec python3 tools/fetch_core.py
+wsl -d Ubuntu-24.04 --exec python3 tools/fetch_mihomo.py
 
-# 已在 Windows 安装 Python 3 时也可以使用 py -3 tools/fetch_core.py
+# 已在 Windows 安装 Python 3 时也可以用 py -3 分别执行上面两个脚本
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
 ```
 
@@ -32,7 +33,7 @@ Gradle Wrapper 8.11.1、Android Gradle Plugin 8.10.1 和 Kotlin 2.1.21 已在仓
 
 ## 界面与连接状态
 
-概览、节点和设置使用统一的深蓝色半透明面板与悬浮导航。界面通过 Compose 渐变、矢量路径和描边模拟玻璃反光，不依赖系统背景模糊。首页右上角可以进入路由设置，当前节点卡片可以打开节点列表。
+概览、节点和设置使用统一的深蓝色半透明面板与悬浮导航。界面通过 Compose 渐变、矢量路径和描边模拟玻璃反光，不依赖系统背景模糊。首页右上角可以进入路由设置。概览的当前节点名称默认用星号隐藏 IP，点名称或眼睛图标可切换显示，点右侧箭头打开节点列表。离开概览或应用进入后台后自动恢复隐藏。
 
 连接期间显示本次隧道开启时长。两条速率曲线使用应用 UID 最近 24 次采样，约每秒更新一次，各自按峰值缩放，断开后清零。它们包含 ShadowRay 自身的网络流量，不代表全机流量。
 
@@ -43,7 +44,21 @@ Gradle Wrapper 8.11.1、Android Gradle Plugin 8.10.1 和 Kotlin 2.1.21 已在仓
 3. 在「概览」页点击「连接」，按系统提示授权 VPN。显示「隧道已开启」代表本地核心已启动，仍需用目标应用验证实际访问。
 4. 断开 VPN 后可切换、编辑或删除节点。点「编辑」可更改名称、服务器、端口、凭据、传输协议和 TLS / REALITY 参数。编辑只修改本机副本，不会写回订阅源。
 
-支持 VLESS、VMess AEAD、Trojan 和 Shadowsocks。单次导入最多 500 条，重复配置会合并。HTTPS 订阅不跟随重定向，暂不定时刷新订阅。
+### 协议与导入格式
+
+| 节点类型 | 导入方式与限制 |
+| --- | --- |
+| VLESS、VMess AEAD、Trojan、Shadowsocks | 原分享链接，兼容旧版 Base64 VMess JSON |
+| Hysteria2 | `hy2://` 或 `hysteria2://`，使用 libXray 解析 |
+| TUIC | `tuic://`，v4 使用令牌，v5 使用 UUID 和密码。支持编辑 SNI、ALPN、拥塞控制和 UDP 转发模式 |
+| WireGuard | `wg://`、`wireguard://` 或单对端配置。在「节点 → 链接 / 订阅」选择 64 KB 以内的 .conf，或粘贴以 `[Interface]` 开头的配置。需要 Address、PrivateKey、PublicKey、Endpoint 和 AllowedIPs。沿用应用 DNS，不执行配置内的脚本 |
+| SOCKS5 | `socks5://`、`socks5h://`、`socks://`，支持用户名和密码 |
+| HTTP、HTTPS 代理 | 支持 TCP CONNECT。HTTP 需写明端口。单条 HTTPS 地址请确认打开「作为 HTTPS 代理」，也可使用 `https-proxy://` 明确指定代理 |
+| ShadowsocksR | `ssr://` 加 Base64 编码配置，算法、协议和混淆组合受辅助核心支持范围限制 |
+
+TUIC 和 SSR 使用 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35) 独立进程。Xray 继续处理 TUN、DNS 和分流，通过本机随机端口和临时认证连接该进程。辅助核心配置经标准输入传递，测速或连接结束后关闭进程。APK 包含 [Mihomo 许可证](app/src/main/assets/mihomo-LICENSE)。发布前请核对上游许可证和对应源码的分发要求。
+
+URI 中的密码和密钥应进行百分号编码，尤其是 `/`、`+`、`@` 和 `#`。单次导入最多 500 条，重复配置会合并。HTTPS 订阅不跟随重定向，暂不定时刷新订阅。
 
 ## 路由与 DNS
 
@@ -77,7 +92,7 @@ Xray 处理系统发往 1.1.1.1 和 8.8.8.8 的 53 端口查询。分流模式�
 adb shell am instrument -w com.kai.shadowray.test/com.kai.shadowray.CoreSmoke
 ```
 
-[CoreSmoke](app/src/androidTest/java/com/kai/shadowray/CoreSmoke.kt) 使用本地二维码、回环测试服务和模拟 TUN 验证四种协议导入、节点编辑、规则发布与回退、分流选择以及 TCP / UDP 往返。请在已断开 VPN 的测试机上运行。默认用例不访问外部节点。额外参数 `-e checkSelected true` 会通过当前节点联网，`-e tunnelTest true` 会在已授权的手机上启动约 36 秒系统 VPN。
+[CoreSmoke](app/src/androidTest/java/com/kai/shadowray/CoreSmoke.kt) 使用本地二维码、回环测试服务和模拟 TUN 验证协议导入、新增协议的核心启动、SOCKS5 / HTTP / SSR 本地数据往返、节点编辑、规则发布与回退、分流选择以及 TCP / UDP 往返。请在已断开 VPN 的测试机上运行。默认用例不访问外部节点。额外参数 `-e checkSelected true` 会通过当前节点联网，`-e tunnelTest true` 会在已授权的手机上启动约 36 秒系统 VPN。
 
 | 症状 | 建议检查 |
 | --- | --- |
@@ -85,7 +100,7 @@ adb shell am instrument -w com.kai.shadowray.test/com.kai.shadowray.CoreSmoke
 | 节点编辑按钮不可用 | 先断开 VPN 并等待导入或测速结束 |
 | 规则更新等待中 | 检查 Wi-Fi 限制和系统后台任务设置。更新规则不会刷新节点订阅 |
 
-已在 Android 17 真机上进行调试。Android 10–16 为构建兼容目标，尚未完成逐版本实机测试。四种协议的导入测试不代表所有节点组合均已完成外网互通验证。
+已在 Android 17 真机上进行调试。Android 10–16 为构建兼容目标，尚未完成逐版本实机测试。导入和本地测试不代表所有节点组合均已完成外网互通验证。
 
 ## 仓库结构与隐私
 

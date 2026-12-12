@@ -20,6 +20,7 @@ import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.kai.shadowray.R
 
+/** 在 Compose 内托管 SDK 要求的原生广告视图。 */
 @Composable
 internal fun NativeAdCard(ad: NativeAd, modifier: Modifier = Modifier) {
     key(ad) {
@@ -39,6 +40,7 @@ internal fun NativeAdCard(ad: NativeAd, modifier: Modifier = Modifier) {
     }
 }
 
+/** 先绑定各素材对应的视图，再将整条广告交给 SDK。 */
 private fun NativeAdView.bind(ad: NativeAd) {
     adChoicesView = findViewById<AdChoicesView>(R.id.native_ad_choices)
     val headline = findViewById<TextView>(R.id.native_ad_headline)
@@ -56,6 +58,7 @@ private fun NativeAdView.bind(ad: NativeAd) {
     val media = findViewById<MediaView>(R.id.native_ad_media)
     mediaView = media
     val content = ad.mediaContent
+    // 缺少媒体素材时隐藏占位区域。
     if (content == null) {
         media.visibility = View.GONE
     } else {
@@ -65,6 +68,7 @@ private fun NativeAdView.bind(ad: NativeAd) {
     setNativeAd(ad)
 }
 
+/** 可选文本没有内容时收起对应控件。 */
 private fun NativeAdView.optionalText(id: Int, value: String?): TextView =
     findViewById<TextView>(id).apply {
         text = value

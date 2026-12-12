@@ -25,11 +25,12 @@ import com.kai.shadowray.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+/** 集中管理广告同意流程和两个广告位，当前版本暂停请求。 */
 internal class AdMobController(private val activity: ComponentActivity) : DefaultLifecycleObserver {
     private val consent = UserMessagingPlatform.getConsentInformation(activity)
     private val nodes = NativePlacement(BuildConfig.ADMOB_NODES_UNIT_ID)
     private val connection = NativePlacement(BuildConfig.ADMOB_CONNECTION_UNIT_ID)
-    private val enabled = false // Pause ad requests during tunnel development
+    private val enabled = false // 隧道开发期间暂停广告请求
     private var overviewVisible = false
     private var nodesVisible = false
     private var requestedForNodesVisit = false
@@ -45,6 +46,7 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
     var privacyOptionsRequired by mutableStateOf(false)
         private set
 
+    /** 先检查总开关，避免暂停期间启动广告请求流程。 */
     fun start() {
         if (!enabled) return
         activity.lifecycle.addObserver(this)
@@ -62,11 +64,13 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
         )
     }
 
+    /** 回到前台后重新检查展示条件。 */
     override fun onResume(owner: LifecycleOwner) {
         maybeShowInitialConsentForm()
         maybeLoadNodesAd()
     }
 
+    /** 离开节点页时清除本次访问标记，下次进入可重新判断。 */
     fun setNodesVisible(visible: Boolean) {
         nodesVisible = visible
         if (!visible) {
@@ -77,17 +81,20 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
         maybeLoadNodesAd()
     }
 
+    /** 收到启动指令后再调度广告，连接流程不等待广告加载。 */
     fun onVpnStartDispatched() {
         activity.lifecycleScope.launch(Dispatchers.Main) {
             if (overviewVisible && canLoadAds()) connection.load(replace = true)
         }
     }
 
+    /** 离开概览时释放连接广告，避免跨页面保留。 */
     fun setOverviewVisible(visible: Boolean) {
         overviewVisible = visible
         if (!visible) connection.clear()
     }
 
+    /** 由用户主动打开隐私选项，关闭后刷新授权状态。 */
     fun showPrivacyOptions(onFailure: () -> Unit) {
         if (!privacyOptionsRequired || !canShowForm()) return
         showingForm = true
@@ -103,6 +110,7 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
         }
     }
 
+    /** 仅在节点页可见且需要授权时尝试展示首次同意表单。 */
     private fun maybeShowInitialConsentForm() {
         if (!nodesVisible || !consentUpdated || requestedConsentForm || !canShowForm()) return
         if (consent.consentStatus != ConsentInformation.ConsentStatus.REQUIRED) return
@@ -116,6 +124,7 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
         }
     }
 
+    /** 同意状态可能变化，先检查是否允许请求，再决定是否初始化 SDK。 */
     private fun updateConsent() {
         privacyOptionsRequired = consent.privacyOptionsRequirementStatus ==
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
@@ -140,6 +149,7 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
         maybeLoadNodesAd()
     }
 
+    /** 同一次节点页访问只触发一次加载请求。 */
     private fun maybeLoadNodesAd() {
         if (!nodesVisible || requestedForNodesVisit || !canLoadAds()) return
         requestedForNodesVisit = true
@@ -151,12 +161,14 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
 
     private fun canLoadAds() = sdkReady && !destroyed && !showingForm && consent.canRequestAds()
 
+    /** 页面销毁后让未完成的异步回调失效并释放广告资源。 */
     override fun onDestroy(owner: LifecycleOwner) {
         destroyed = true
         nodes.clear()
         connection.clear()
     }
 
+    // 每个广告位单独维护缓存时间、加载状态和请求序号。
     private inner class NativePlacement(private val unitId: String) {
         var ad by mutableStateOf<NativeAd?>(null)
             private set
@@ -166,6 +178,7 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
 
         fun load(replace: Boolean) {
             if (loading) return
+            // 非强制刷新时优先复用有效缓存。
             if (!replace && ad != null && SystemClock.elapsedRealtime() - loadedAt < NATIVE_AD_LIFETIME_MS) return
             clear()
             loading = true
@@ -179,6 +192,7 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
                     )
                     .forNativeAd { loaded ->
                         if (request == generation) loading = false
+                        // 旧请求可能晚于清理操作返回，此时销毁结果而不更新界面。
                         if (request != generation || !canLoadAds()) {
                             loaded.destroy()
                             return@forNativeAd
@@ -199,6 +213,7 @@ internal class AdMobController(private val activity: ComponentActivity) : Defaul
             }
         }
 
+        /** 增加序号使旧回调失效，再释放当前持有的广告。 */
         fun clear() {
             generation++
             loading = false

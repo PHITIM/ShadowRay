@@ -16,6 +16,7 @@ internal val Pearl = Color(0xFFD0E0F7)
 internal val Mint = Color(0xFF76F8D4)
 internal val Violet = Color(0xFFC7BCFF)
 
+// 深色主题统一指定控件的背景和前景色。
 private val colors = darkColorScheme(
     primary = Ice, onPrimary = Ink, secondary = Violet, tertiary = Mint,
     background = Ink, surface = Color(0xFF132544), surfaceContainerHigh = Color(0xFF1A3156),
@@ -23,6 +24,7 @@ private val colors = darkColorScheme(
     onBackground = Color.White, onSurface = Color.White, error = Color(0xFFFFB2C1),
 )
 
+/** 从应用根节点向各页面提供同一套 Material 主题。 */
 @Composable
 fun ShadowRayTheme(content: @Composable () -> Unit) {
     MaterialTheme(

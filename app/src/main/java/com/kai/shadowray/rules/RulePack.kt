@@ -4,17 +4,19 @@ import java.io.*
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
-/** GeoIPList and GeoSiteList both contain repeated length-delimited entries with code in field 1. */
+/** GeoIP 和 GeoSite 均由长度前缀条目组成，每个条目的第一个字段存放分组代码。 */
 object RulePack {
     val files = mapOf("geoip.dat" to setOf("CN", "PRIVATE"), "geosite.dat" to setOf("CN"))
     const val MAX_FILE = 48 * 1024 * 1024
 
+    /** 流式计算文件摘要，避免把完整规则库加载进内存。 */
     fun hash(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         DigestInputStream(file.inputStream(), digest).use { it.copyTo(discard) }
         return digest.digest().hex()
     }
 
+    // 只需要摘要时丢弃输出内容。
     private val discard = object : OutputStream() {
         override fun write(b: Int) = Unit
         override fun write(b: ByteArray, off: Int, len: Int) = Unit
@@ -22,6 +24,7 @@ object RulePack {
 
     private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 
+    /** 按每字节七位读取变长整数，同时保留原始编码供输出复用。 */
     private fun InputStream.length(prefix: OutputStream): Int {
         var value = 0
         for (shift in 0..21 step 7) {
@@ -34,6 +37,7 @@ object RulePack {
         error("Oversized field")
     }
 
+    /** 从上游完整文件提取需要的分组，校验通过后才能发布。 */
     fun extract(source: InputStream, destination: File, expected: String) {
         val required = files.getValue(destination.name)
         val found = mutableSetOf<String>()
@@ -46,6 +50,7 @@ object RulePack {
                 val tag = reader.read()
                 if (tag < 0) break
                 require(tag == 10)
+                // 缓存条目头部，读出分组代码之后才能决定是否保留。
                 val prefix = ByteArrayOutputStream()
                 prefix.write(tag)
                 val size = reader.length(prefix)
@@ -63,11 +68,12 @@ object RulePack {
                 val keep = code in required
                 var remaining = size - (prefix.size() - header)
                 require(remaining >= 0)
+                // 所需分组必须有内容且只能出现一次。
                 if (keep) {
                     require(remaining > 0 && found.add(code))
                     prefix.writeTo(output)
                 }
-                // Read every byte, including skipped entries, for the upstream SHA-256.
+                // 未选中的条目也要读完，才能验证上游完整文件的 SHA-256。
                 while (remaining > 0) {
                     val n = reader.read(buffer, 0, minOf(buffer.size, remaining))
                     require(n > 0)
@@ -76,6 +82,7 @@ object RulePack {
                 }
             }
         }
+        // 同时检查分组完整性和来源文件摘要，防止规则缺失或损坏。
         require(found == required && digest.digest().hex() == expected)
     }
 }

@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 private val white = Color.White
 private val clear = Color.Transparent
 
-// The backdrop is built entirely from gradients. Cached paths avoid offscreen blur passes on older GPUs.
+// 用渐变和缓存路径绘制背景，减少旧设备上的离屏模糊开销。
 @Composable
 internal fun TideBackdrop() {
     Spacer(Modifier.fillMaxSize().drawWithCache {
@@ -44,6 +44,7 @@ internal fun TideBackdrop() {
         val aurora = listOf(light(.02f, .19f, .38f, Color(0xBF098CBC)),
             light(.99f, .32f, .38f, Color(0xD95767F3)), light(.92f, .74f, .39f, Color(0x996044BA)),
             light(.0f, .86f, .34f, Color(0x9E006D9A)))
+        /** 波峰按画布比例定位，不依赖固定像素尺寸。 */
         fun crest(left: Float, a: Float, b: Float, right: Float) = Path().apply {
             moveTo(-.1f*w, left*h)
             cubicTo(.35f*w, a*h, .68f*w, b*h, 1.1f*w, right*h)
@@ -78,6 +79,7 @@ internal fun TideBackdrop() {
     })
 }
 
+/** 页面卡片共用圆角、半透明填充和高光边缘。 */
 @Composable
 internal fun Glass(
     modifier: Modifier = Modifier, radius: Int = 26, selected: Boolean = false,
@@ -97,6 +99,7 @@ internal fun Glass(
             listOf(white.copy(.09f), clear), endY = 82f)).border(1.dp, edge, shape), content = content)
 }
 
+/** 导航选中态只改变高光和颜色，保持三个入口的位置稳定。 */
 @Composable
 internal fun GlassDock(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
     val labels = listOf("概览","节点","设置")
@@ -120,6 +123,7 @@ internal fun GlassDock(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modi
     }
 }
 
+/** 按压缩放由触摸状态驱动，连接配色由服务状态驱动。 */
 @Composable
 internal fun PowerOrb(connected: Boolean, enabled: Boolean, action: String, modifier: Modifier, toggle: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
@@ -131,6 +135,7 @@ internal fun PowerOrb(connected: Boolean, enabled: Boolean, action: String, modi
         contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = size.minDimension / 2f
+            /** 以控件中心为原点、半径为单位定位高光。 */
             fun point(x: Float, y: Float) = center + Offset(x*r, y*r)
             val edge = Brush.sweepGradient(listOf(white.copy(.35f), glow, white.copy(.25f), white.copy(.93f),
                 white.copy(.12f), glow, white.copy(.35f)))

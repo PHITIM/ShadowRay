@@ -33,3 +33,4 @@ secrets.properties
 google-services.json
 .DS_Store
 Thumbs.db
+/app/src/main/jniLibs/*/libmihomo.so

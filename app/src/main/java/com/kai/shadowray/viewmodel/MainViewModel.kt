@@ -10,12 +10,14 @@ import com.kai.shadowray.xray.NativeXrayBridge
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
+/** 协调节点存储和界面操作，实时连接状态由 VPN 服务提供。 */
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val store = ProfileStore(app)
     private val state = MutableStateFlow(UiState())
     val uiState = combine(state, ShadowRayVpnService.status) { s, vpn -> s.copy(vpn = vpn) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, state.value)
 
+    // 初始化在后台加载本地数据，原选择失效时回退到首个可用节点。
     init {
         viewModelScope.launch {
             val nodes = withContext(Dispatchers.IO) { store.loadNodes() }
@@ -26,18 +28,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 连接和测速期间锁定选择，防止界面显示与实际出站不一致。 */
     fun selectNode(id: String) {
         if (uiState.value.locked) return
         store.select(id)
         state.update { it.copy(selectedNodeId = id, note = "") }
     }
 
+    /** 保存全局路由模式，下次创建隧道时读取。 */
     fun setSplitRouting(enabled: Boolean) {
         if (uiState.value.locked) return
         store.setSplitRouting(enabled)
         state.update { it.copy(splitRouting = enabled) }
     }
 
+    /** 仅替换当前节点的 IP 偏好，保留其他节点各自的设置。 */
     fun setIpv4Only(enabled: Boolean) {
         if (uiState.value.locked) return
         val selected = state.value.selected ?: return
@@ -46,6 +51,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         state.update { it.copy(nodes = nodes) }
     }
 
+    /** 保存前检查重复和过期编辑，如果节点标识变化则同步更新选中项。 */
     fun replace(original: ProxyNode, edited: ProxyNode): String? {
         val current = state.value
         if (current.working || ShadowRayVpnService.status.value.busy) return "请先断开 VPN"
@@ -58,6 +64,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return null
     }
 
+    /** 删除当前节点后优先选中剩余列表的第一项。 */
     fun remove(node: ProxyNode) {
         if (uiState.value.locked) return
         val left = state.value.nodes.filterNot { it.id == node.id }
@@ -66,6 +73,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         state.update { it.copy(nodes = left, selectedNodeId = id, note = "已删除") }
     }
 
+    /** 异步解析成功后再合并，失败时保留原有节点和选中状态。 */
     fun importNodes(input: String) {
         if (uiState.value.locked) return
         state.update { it.copy(working = true, note = "正在解析…") }
@@ -76,6 +84,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             val old = state.value.nodes
+            // 已有节点排在前面，重复导入不会覆盖本机偏好。
             val nodes = (old + imported).distinctBy { it.id }
             val id = state.value.selectedNodeId.ifBlank { nodes.first().id }
             withContext(Dispatchers.IO) { store.save(nodes, id) }
@@ -84,13 +93,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 测速复用正式连接的协议适配逻辑，结束后自动关闭临时会话。 */
     fun measure(id: String) {
         if (uiState.value.locked) return
         val node = state.value.nodes.first { it.id == id }
         state.update { it.copy(working = true, note = "正在通过节点访问 example.com…") }
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
-                runCatching { NativeXrayBridge.checkOutbound(node.outbound) }
+                runCatching {
+                    com.kai.shadowray.xray.ProtocolSession.open(getApplication(), node).use {
+                        NativeXrayBridge.checkOutbound(it.outbound.toString())
+                    }
+                }
                     .getOrElse { NativeXrayBridge.Check(-1, "无法执行测试，请先断开隧道并检查配置") }
             }
             state.update { s -> s.copy(working = false, note = result.message,
@@ -98,6 +112,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 页面从同一份状态推导按钮可用性、连接状态和提示文字。 */
     data class UiState(
         val nodes: List<ProxyNode> = emptyList(), val selectedNodeId: String = "",
         val version: String? = null, val working: Boolean = true, val note: String = "",
@@ -119,6 +134,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             selected?.latencyMs == -1 -> "上次 HTTPS 测试失败，连接后可能无法上网"
             else -> "准备就绪"
         }
+        /** 按每秒字节数选择显示单位，原始采样值仍供曲线使用。 */
         private fun speed(bytes: Long) = when {
             bytes >= 1048576 -> "%.1f MB/s".format(bytes / 1048576.0)
             bytes >= 1024 -> "%.1f KB/s".format(bytes / 1024.0)

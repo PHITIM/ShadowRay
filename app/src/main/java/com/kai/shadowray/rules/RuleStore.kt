@@ -3,6 +3,7 @@ package com.kai.shadowray.rules
 import android.content.Context
 import java.io.File
 
+/** 按版本隔离规则目录，保留内置规则和上一个可回退版本。 */
 class RuleStore(private val context: Context) {
     val prefs = context.getSharedPreferences("rules", Context.MODE_PRIVATE)
     val auto get() = prefs.getBoolean("auto", true)
@@ -10,11 +11,13 @@ class RuleStore(private val context: Context) {
     val version get() = maxOf(BUILTIN, prefs.getString("version", null)?.takeIf { it.matches(TAG) } ?: BUILTIN)
     private val root get() = context.noBackupFilesDir
 
+    /** 版本号参与目录名构造，使用前必须符合固定格式。 */
     fun directory(tag: String): File {
         require(tag.matches(TAG))
         return File(root, "routes-$tag")
     }
 
+    /** 首次连接或内置文件损坏时，从安装包重新释放并校验规则。 */
     fun builtin(): File {
         val dir = directory(BUILTIN)
         check(dir.isDirectory || dir.mkdirs())
@@ -30,6 +33,7 @@ class RuleStore(private val context: Context) {
         return dir
     }
 
+    /** 检查当前版本的各个文件是否与发布时保存的摘要一致。 */
     private fun valid(tag: String) = runCatching {
         val dir = directory(tag)
         RulePack.files.keys.all { name ->
@@ -38,6 +42,7 @@ class RuleStore(private val context: Context) {
         }
     }.getOrDefault(false)
 
+    /** 连接前选择可用版本，磁盘文件不完整时自动回退。 */
     fun prepare(): File {
         val tag = version
         if (tag == BUILTIN) return builtin()
@@ -45,6 +50,7 @@ class RuleStore(private val context: Context) {
         return directory(tag)
     }
 
+    /** 回退与发布共用一把锁，防止覆盖并发更新产生的新版本。 */
     fun rollback(bad: File): File = synchronized(lock) {
         val previous = prefs.getString("previous", null)?.takeIf {
             it.matches(TAG) && it > BUILTIN && directory(it) != bad && valid(it)
@@ -56,6 +62,7 @@ class RuleStore(private val context: Context) {
         if (previous == BUILTIN) builtin() else directory(previous)
     }
 
+    /** 先将完整暂存目录切换到正式位置，再更新版本指针。 */
     fun publish(tag: String, stage: File) = synchronized(lock) {
         require(tag.matches(TAG) && stage.parentFile == root && stage.name == "rules-staging")
         val current = version
@@ -70,7 +77,7 @@ class RuleStore(private val context: Context) {
             .putLong("updated", System.currentTimeMillis()).commit())
     }
 
-    // Only called after the core starts. A background refresh never deletes the active generation.
+    // 核心成功启动后才清理旧目录，后台更新期间保留当前会话使用的版本。
     fun prune(active: File) = synchronized(lock) {
         val keep = setOf(active.name, "routes-$BUILTIN", "routes-$version", "routes-" + prefs.getString("previous", null))
         root.listFiles()?.filter { it.name.matches(Regex("routes-[0-9]{12}")) && it.name !in keep }

@@ -51,9 +51,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.work.WorkManager
 import androidx.work.WorkInfo
 
+/** 管理系统授权和服务启动，Compose 页面通过回调发出连接请求。 */
 class MainActivity : ComponentActivity() {
     private lateinit var ads: AdMobController
 
+    // 系统授权框是异步的，只有用户同意后才启动隧道。
     private val vpnLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -61,6 +63,7 @@ class MainActivity : ComponentActivity() {
         else Toast.makeText(this, "未授权 VPN，未启动连接", Toast.LENGTH_SHORT).show()
     }
 
+    /** 把界面、广告生命周期和规则更新调度绑定到应用入口。 */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RuleUpdater.schedule(applicationContext)
@@ -92,11 +95,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** 已有 VPN 授权时 prepare 返回空，可直接发起连接。 */
     private fun requestVpnPermission() {
         val intent = VpnService.prepare(this)
         if (intent == null) startVpnService() else vpnLauncher.launch(intent)
     }
 
+    /** 交给前台服务管理长连接，避免页面销毁时丢失隧道。 */
     private fun startVpnService() {
         val intent = Intent(this, com.kai.shadowray.vpn.ShadowRayVpnService::class.java).apply {
             action = com.kai.shadowray.vpn.ShadowRayVpnService.ACTION_START
@@ -105,6 +110,7 @@ class MainActivity : ComponentActivity() {
         ads.onVpnStartDispatched()
     }
 
+    /** 断开请求交给服务处理，由会话统一释放核心和网卡。 */
     private fun stopVpnService() {
         startService(Intent(this, com.kai.shadowray.vpn.ShadowRayVpnService::class.java).apply {
             action = com.kai.shadowray.vpn.ShadowRayVpnService.ACTION_STOP
@@ -112,6 +118,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** 三页共享同一份节点和隧道状态，底部导航只切换内容。 */
 @Composable
 private fun ShadowRayApp(
     state: MainViewModel.UiState,
@@ -151,6 +158,7 @@ private fun ShadowRayApp(
     }
 }
 
+/** 统一页面标题和说明文字的间距。 */
 @Composable
 private fun PageTitle(title: String, detail: String) {
     Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -162,6 +170,7 @@ private fun PageTitle(title: String, detail: String) {
     }
 }
 
+/** 节点列表按当前选择标记高亮，导入、编辑和测速受工作状态限制。 */
 @Composable
 private fun NodesScreen(
     state: MainViewModel.UiState,
@@ -189,7 +198,7 @@ private fun NodesScreen(
             Text(when {
                 state.vpn.busy -> "断开 VPN 后可切换或管理节点"
                 state.note.isNotEmpty() -> state.note
-                state.nodes.isEmpty() -> "支持 VLESS、VMess、Trojan 和 Shadowsocks"
+                state.nodes.isEmpty() -> "支持 VLESS、VMess、Trojan、SS、SSR、Hysteria2、TUIC、WireGuard、SOCKS5 和 HTTP(S)"
                 else -> "点选节点，点击延迟测试 HTTPS 连接"
             }, Modifier.padding(top = 13.dp), color = Pearl, style = MaterialTheme.typography.bodySmall)
         }
@@ -231,6 +240,7 @@ private fun NodesScreen(
     }
 }
 
+/** 路由模式作用于全部节点，IPv4 偏好只作用于当前节点。 */
 @Composable
 private fun SettingsScreen(
     modifier: Modifier,
@@ -301,6 +311,7 @@ private fun SettingsScreen(
     }
 }
 
+/** 规则版本和检查结果来自偏好存储，任务运行状态来自 WorkManager。 */
 @Composable
 private fun RuleUpdates() {
     val context = LocalContext.current.applicationContext
@@ -308,6 +319,7 @@ private fun RuleUpdates() {
     val prefs = store.prefs
     var values by remember { mutableStateOf(prefs.all) }
     DisposableEffect(prefs) {
+        // 监听后台任务写入的偏好，退出页面时由 DisposableEffect 解除监听。
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> values = prefs.all }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         values = prefs.all
@@ -342,6 +354,7 @@ private fun RuleUpdates() {
                 Text("仅在 Wi-Fi 下更新", color = Color.White, modifier = Modifier.weight(1f))
                 androidx.compose.material3.Switch(checked = wifi, enabled = !running, onCheckedChange = {
                     prefs.edit().putBoolean("wifi", it).apply()
+                    // 解除仅 Wi-Fi 限制后立即检查，避免等到下个周期。
                     if (auto && !it) RuleUpdater.checkNow(context)
                 })
             }
