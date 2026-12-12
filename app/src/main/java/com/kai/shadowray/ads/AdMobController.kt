@@ -1,0 +1,214 @@
+package com.kai.shadowray.ads
+
+import android.os.SystemClock
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdLoader
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.VideoOptions
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdOptions
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
+import com.kai.shadowray.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+
+internal class AdMobController(private val activity: ComponentActivity) : DefaultLifecycleObserver {
+    private val consent = UserMessagingPlatform.getConsentInformation(activity)
+    private val nodes = NativePlacement(BuildConfig.ADMOB_NODES_UNIT_ID)
+    private val connection = NativePlacement(BuildConfig.ADMOB_CONNECTION_UNIT_ID)
+    private val enabled = false // Pause ad requests during tunnel development
+    private var overviewVisible = false
+    private var nodesVisible = false
+    private var requestedForNodesVisit = false
+    private var consentUpdated = false
+    private var requestedConsentForm = false
+    private var showingForm = false
+    private var sdkInitializing = false
+    private var sdkReady = false
+    private var destroyed = false
+
+    val nodesAd: NativeAd? get() = nodes.ad
+    val connectionAd: NativeAd? get() = connection.ad
+    var privacyOptionsRequired by mutableStateOf(false)
+        private set
+
+    fun start() {
+        if (!enabled) return
+        activity.lifecycle.addObserver(this)
+        consent.requestConsentInfoUpdate(
+            activity,
+            ConsentRequestParameters.Builder().build(),
+            {
+                if (!destroyed) {
+                    consentUpdated = true
+                    updateConsent()
+                    maybeShowInitialConsentForm()
+                }
+            },
+            { if (!destroyed) updateConsent() },
+        )
+    }
+
+    override fun onResume(owner: LifecycleOwner) {
+        maybeShowInitialConsentForm()
+        maybeLoadNodesAd()
+    }
+
+    fun setNodesVisible(visible: Boolean) {
+        nodesVisible = visible
+        if (!visible) {
+            requestedForNodesVisit = false
+            return
+        }
+        maybeShowInitialConsentForm()
+        maybeLoadNodesAd()
+    }
+
+    fun onVpnStartDispatched() {
+        activity.lifecycleScope.launch(Dispatchers.Main) {
+            if (overviewVisible && canLoadAds()) connection.load(replace = true)
+        }
+    }
+
+    fun setOverviewVisible(visible: Boolean) {
+        overviewVisible = visible
+        if (!visible) connection.clear()
+    }
+
+    fun showPrivacyOptions(onFailure: () -> Unit) {
+        if (!privacyOptionsRequired || !canShowForm()) return
+        showingForm = true
+        requestedForNodesVisit = false
+        nodes.clear()
+        connection.clear()
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
+            if (!destroyed) {
+                showingForm = false
+                updateConsent()
+                if (error != null) onFailure()
+            }
+        }
+    }
+
+    private fun maybeShowInitialConsentForm() {
+        if (!nodesVisible || !consentUpdated || requestedConsentForm || !canShowForm()) return
+        if (consent.consentStatus != ConsentInformation.ConsentStatus.REQUIRED) return
+        requestedConsentForm = true
+        showingForm = true
+        UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
+            if (!destroyed) {
+                showingForm = false
+                updateConsent()
+            }
+        }
+    }
+
+    private fun updateConsent() {
+        privacyOptionsRequired = consent.privacyOptionsRequirementStatus ==
+            ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+        if (!consent.canRequestAds()) {
+            nodes.clear()
+            connection.clear()
+            return
+        }
+        if (!sdkReady && !sdkInitializing) {
+            sdkInitializing = true
+            activity.lifecycleScope.launch(Dispatchers.IO) {
+                MobileAds.initialize(activity.applicationContext) {
+                    activity.runOnUiThread {
+                        if (!destroyed) {
+                            sdkReady = true
+                            maybeLoadNodesAd()
+                        }
+                    }
+                }
+            }
+        }
+        maybeLoadNodesAd()
+    }
+
+    private fun maybeLoadNodesAd() {
+        if (!nodesVisible || requestedForNodesVisit || !canLoadAds()) return
+        requestedForNodesVisit = true
+        nodes.load(replace = false)
+    }
+
+    private fun canShowForm() = !destroyed && !showingForm && !activity.isFinishing &&
+        activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+
+    private fun canLoadAds() = sdkReady && !destroyed && !showingForm && consent.canRequestAds()
+
+    override fun onDestroy(owner: LifecycleOwner) {
+        destroyed = true
+        nodes.clear()
+        connection.clear()
+    }
+
+    private inner class NativePlacement(private val unitId: String) {
+        var ad by mutableStateOf<NativeAd?>(null)
+            private set
+        private var loadedAt = 0L
+        private var generation = 0L
+        private var loading = false
+
+        fun load(replace: Boolean) {
+            if (loading) return
+            if (!replace && ad != null && SystemClock.elapsedRealtime() - loadedAt < NATIVE_AD_LIFETIME_MS) return
+            clear()
+            loading = true
+            val request = generation
+            try {
+                AdLoader.Builder(activity, unitId)
+                    .withNativeAdOptions(
+                        NativeAdOptions.Builder()
+                            .setVideoOptions(VideoOptions.Builder().setStartMuted(true).build())
+                            .build(),
+                    )
+                    .forNativeAd { loaded ->
+                        if (request == generation) loading = false
+                        if (request != generation || !canLoadAds()) {
+                            loaded.destroy()
+                            return@forNativeAd
+                        }
+                        loadedAt = SystemClock.elapsedRealtime()
+                        ad = loaded
+                    }
+                    .withAdListener(object : AdListener() {
+                        override fun onAdFailedToLoad(error: LoadAdError) {
+                            if (generation == request) loading = false
+                        }
+                    })
+                    .build()
+                    .loadAd(AdRequest.Builder().build())
+            } catch (error: RuntimeException) {
+                loading = false
+                Log.w("ShadowRayAds", "Could not request a native ad", error)
+            }
+        }
+
+        fun clear() {
+            generation++
+            loading = false
+            val previous = ad
+            ad = null
+            previous?.destroy()
+        }
+    }
+
+    private companion object {
+        const val NATIVE_AD_LIFETIME_MS = 60 * 60 * 1000L
+    }
+}

@@ -1,0 +1,5 @@
+<resources>
+    <color name="shadow_black">#090B10</color>
+    <color name="shadow_surface">#11151D</color>
+    <color name="shadow_accent">#F5B940</color>
+</resources>

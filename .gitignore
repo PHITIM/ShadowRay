@@ -1,0 +1,35 @@
+# IDE, SDK paths and local build state
+.gradle/
+.kotlin/
+.idea/
+local.properties
+build/
+*.iml
+.externalNativeBuild/
+.cxx/
+__pycache__/
+
+# Downloaded core, device captures, local CLI tools and generated packages
+/app/libs/*.aar
+/work/
+/outputs/
+*.apk
+*.aab
+*.apks
+*.log
+*.hprof
+
+# Local credentials and release signing
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+keystore.properties
+signing.properties
+secrets.properties
+google-services.json
+.DS_Store
+Thumbs.db
