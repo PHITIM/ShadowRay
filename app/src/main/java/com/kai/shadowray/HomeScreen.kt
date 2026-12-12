@@ -20,8 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.android.gms.ads.nativead.NativeAd
-import com.kai.shadowray.ads.NativeAdCard
 import com.kai.shadowray.ui.*
 import com.kai.shadowray.viewmodel.MainViewModel
 
@@ -32,7 +30,6 @@ internal fun HomeScreen(
     onToggle: () -> Unit,
     chooseNode: () -> Unit,
     settings: () -> Unit,
-    connectionAd: NativeAd?,
     modifier: Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -86,7 +83,6 @@ internal fun HomeScreen(
                     letterSpacing = if (state.connected) 2.sp else 0.sp)
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (connectionAd != null) NativeAdCard(connectionAd, Modifier.fillMaxWidth())
                 Glass(Modifier.fillMaxWidth()) {
                     Column(Modifier.clickable(onClick = chooseNode).padding(horizontal = 18.dp, vertical = 16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

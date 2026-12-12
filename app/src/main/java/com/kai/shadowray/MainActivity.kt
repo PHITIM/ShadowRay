@@ -34,15 +34,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.android.gms.ads.nativead.NativeAd
-import com.kai.shadowray.ads.AdMobController
-import com.kai.shadowray.ads.NativeAdCard
 import com.kai.shadowray.data.ProxyNode
 import com.kai.shadowray.viewmodel.MainViewModel
 import com.kai.shadowray.rules.RuleStore
@@ -53,7 +49,6 @@ import androidx.work.WorkInfo
 
 /** 管理系统授权和服务启动，Compose 页面通过回调发出连接请求。 */
 class MainActivity : ComponentActivity() {
-    private lateinit var ads: AdMobController
 
     // 系统授权框是异步的，只有用户同意后才启动隧道。
     private val vpnLauncher = registerForActivityResult(
@@ -63,7 +58,7 @@ class MainActivity : ComponentActivity() {
         else Toast.makeText(this, "未授权 VPN，未启动连接", Toast.LENGTH_SHORT).show()
     }
 
-    /** 把界面、广告生命周期和规则更新调度绑定到应用入口。 */
+    /** 把界面和规则更新调度绑定到应用入口。 */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RuleUpdater.schedule(applicationContext)
@@ -71,25 +66,17 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
-        ads = AdMobController(this)
-        ads.start()
         setContent {
             ShadowRayTheme {
                 val model: MainViewModel = viewModel()
                 val state by model.uiState.collectAsStateWithLifecycle()
                 ShadowRayApp(
                     state = state,
-                    ads = ads,
                     onToggle = {
                         if (state.connected) stopVpnService() else requestVpnPermission()
                     },
                     onSelectNode = model::selectNode,
                     model = model,
-                    onAdPrivacyOptions = {
-                        ads.showPrivacyOptions {
-                            Toast.makeText(this, R.string.ad_privacy_unavailable, Toast.LENGTH_SHORT).show()
-                        }
-                    },
                 )
             }
         }
@@ -107,7 +94,6 @@ class MainActivity : ComponentActivity() {
             action = com.kai.shadowray.vpn.ShadowRayVpnService.ACTION_START
         }
         ContextCompat.startForegroundService(this, intent)
-        ads.onVpnStartDispatched()
     }
 
     /** 断开请求交给服务处理，由会话统一释放核心和网卡。 */
@@ -122,11 +108,9 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ShadowRayApp(
     state: MainViewModel.UiState,
-    ads: AdMobController,
     onToggle: () -> Unit,
     onSelectNode: (String) -> Unit,
     model: MainViewModel,
-    onAdPrivacyOptions: () -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize()) {
@@ -136,21 +120,13 @@ private fun ShadowRayApp(
             val content = Modifier.weight(1f)
             when (tab) {
             0 -> {
-                DisposableEffect(ads) {
-                    ads.setOverviewVisible(true)
-                    onDispose { ads.setOverviewVisible(false) }
-                }
                 HomeScreen(state, { if (state.selected == null) tab = 1 else onToggle() },
-                    { tab = 1 }, { tab = 2 }, ads.connectionAd, content)
+                    { tab = 1 }, { tab = 2 }, content)
             }
             1 -> {
-                DisposableEffect(ads) {
-                    ads.setNodesVisible(true)
-                    onDispose { ads.setNodesVisible(false) }
-                }
-                NodesScreen(state, model, onSelectNode, ads.nodesAd, content)
+                NodesScreen(state, model, onSelectNode, content)
             }
-            else -> SettingsScreen(content, ads.privacyOptionsRequired, onAdPrivacyOptions, state,
+            else -> SettingsScreen(content, state,
                 model::setIpv4Only, model::setSplitRouting) { tab = 1 }
             }
             GlassDock(tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
@@ -176,7 +152,6 @@ private fun NodesScreen(
     state: MainViewModel.UiState,
     model: MainViewModel,
     onSelect: (String) -> Unit,
-    nativeAd: NativeAd?,
     modifier: Modifier,
 ) {
     var deleting by remember { mutableStateOf<ProxyNode?>(null) }
@@ -202,7 +177,6 @@ private fun NodesScreen(
                 else -> "点选节点，点击延迟测试 HTTPS 连接"
             }, Modifier.padding(top = 13.dp), color = Pearl, style = MaterialTheme.typography.bodySmall)
         }
-        if (nativeAd != null) item { NativeAdCard(nativeAd, Modifier.fillMaxWidth()) }
         items(state.nodes, key = { it.id }) { node ->
             val selected = node.id == state.selectedNodeId
             Glass(Modifier.fillMaxWidth(), selected = selected) {
@@ -244,8 +218,6 @@ private fun NodesScreen(
 @Composable
 private fun SettingsScreen(
     modifier: Modifier,
-    showAdPrivacyOptions: Boolean,
-    onAdPrivacyOptions: () -> Unit,
     state: MainViewModel.UiState,
     onIpv4Only: (Boolean) -> Unit,
     onSplitRouting: (Boolean) -> Unit,
@@ -301,9 +273,6 @@ private fun SettingsScreen(
                 Text("导入节点", Modifier.weight(1f), fontWeight = FontWeight.Medium)
                 Icon(ShadowRayIcons.Next, null, Modifier.size(18.dp), tint = Pearl)
             }
-        }
-        if (showAdPrivacyOptions) {
-            TextButton(onClick = onAdPrivacyOptions) { Text(stringResource(R.string.ad_privacy_options)) }
         }
         Spacer(Modifier.height(20.dp))
         Text("ShadowRay ${BuildConfig.VERSION_NAME}", color = Pearl, style = MaterialTheme.typography.bodySmall)

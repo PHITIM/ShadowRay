@@ -4,18 +4,6 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// 缺少有效配置时使用示例广告标识，实际请求仍由应用内开关控制。
-val sampleAdMobAppId = "ca-app-pub-3940256099942544~3347511713"
-val sampleNativeAdUnitId = "ca-app-pub-3940256099942544/2247696110"
-val adMobAppId = providers.gradleProperty("ADMOB_APP_ID").orNull?.trim().orEmpty()
-val nodesAdUnitId = providers.gradleProperty("ADMOB_NODES_NATIVE_UNIT_ID").orNull?.trim().orEmpty()
-val connectionAdUnitId = providers.gradleProperty("ADMOB_CONNECTION_NATIVE_UNIT_ID").orNull?.trim().orEmpty()
-val realAdsConfigured = adMobAppId.matches(Regex("ca-app-pub-[0-9]{16}~[0-9]{10}")) &&
-    adMobAppId != sampleAdMobAppId &&
-    listOf(nodesAdUnitId, connectionAdUnitId).all {
-        it.matches(Regex("ca-app-pub-[0-9]{16}/[0-9]{10}")) && it != sampleNativeAdUnitId
-    } && nodesAdUnitId != connectionAdUnitId
-
 android {
     namespace = "com.kai.shadowray"
     compileSdk = 36
@@ -27,18 +15,8 @@ android {
         testInstrumentationRunner = "com.kai.shadowray.CoreSmoke"
         minSdk = 29
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.3.1"
-        manifestPlaceholders["adMobAppId"] = if (realAdsConfigured) adMobAppId else sampleAdMobAppId
-        buildConfigField("String", "ADMOB_NODES_UNIT_ID", "\"$nodesAdUnitId\"".takeIf { realAdsConfigured } ?: "\"\"")
-        buildConfigField("String", "ADMOB_CONNECTION_UNIT_ID", "\"$connectionAdUnitId\"".takeIf { realAdsConfigured } ?: "\"\"")
-    }
-
-    // 调试包始终使用示例广告配置。
-    buildTypes.named("debug") {
-        manifestPlaceholders["adMobAppId"] = sampleAdMobAppId
-        buildConfigField("String", "ADMOB_NODES_UNIT_ID", "\"$sampleNativeAdUnitId\"")
-        buildConfigField("String", "ADMOB_CONNECTION_UNIT_ID", "\"$sampleNativeAdUnitId\"")
+        versionCode = 14
+        versionName = "0.3.2"
     }
 
     buildFeatures {
@@ -79,12 +57,9 @@ dependencies {
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.google.zxing:core:3.5.3")
     implementation(files("libs/libXray.aar"))
-    implementation("com.google.android.gms:play-services-ads:24.9.0")
-    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.core:core-ktx:1.15.0")
-    // 显式指定 Fragment 版本，避免广告依赖引入不支持 Activity Result 的旧版本。
     implementation("androidx.fragment:fragment:1.8.9")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")

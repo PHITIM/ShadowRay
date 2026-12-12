@@ -12,9 +12,6 @@
         android:label="ShadowRay"
         android:supportsRtl="true"
         android:theme="@style/Theme.ShadowRay">
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="${adMobAppId}" />
         <!-- 覆盖扫描库的默认方向，使扫码界面遵循用户的旋转偏好。 -->
         <activity android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullUser" tools:replace="android:screenOrientation" />

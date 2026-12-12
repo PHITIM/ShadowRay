@@ -1,16 +1,24 @@
-# ShadowRay
+# ShadowRay · Android
+
+**[下载 Android 安装包](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.2/ShadowRay-0.3.2.apk)** · [所有版本及校验文件](https://github.com/PHITIM/ShadowRay/releases) · [安装与使用](docs/USAGE.md) · [环境与打包](docs/BUILD.md) · [下载 v0.3.2 源码](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.2.zip)
+
+适用于 Android 10–16 的多协议客户端。请自备可信节点或订阅。普通用户下载 **ShadowRay-0.3.2.apk** 即可，支持 arm64-v8a、armeabi-v7a、x86 和 x86_64。源码压缩包供开发者使用。
+
+> 已安装早期调试版的用户请先保存节点原始链接或配置。正式版签名不同，不能直接覆盖调试版。卸载会清除本地数据，详见[迁移说明](docs/USAGE.md#升级与迁移)。
 
 ShadowRay 是基于 Xray-core 的 Android VPN 客户端。界面使用 Kotlin 和 Jetpack Compose，系统 VPN 由 Android VpnService 建立，流量通过 TUN 交给 Xray 转发。
 
 | 项目 | 当前配置 |
 | --- | --- |
-| 版本 | 0.3.1（versionCode 13，调试版） |
+| 版本 | 0.3.2（versionCode 14，签名发布版） |
 | 应用 ID | `com.kai.shadowray` |
 | 兼容目标 | Android 10–16，最低 API 29，编译和目标 API 36 |
 | 默认网络设置 | 规则分流、仅 IPv4、加密 DNS |
 | 核心 | [libXray v26.11.9](https://github.com/XTLS/libXray/releases/tag/v26.11.9)，[Xray-core 676eaf66f8f0](https://github.com/XTLS/Xray-core/tree/676eaf66f8f0) |
 
 ## 从源码构建
+
+详细步骤见[环境与打包指南](docs/BUILD.md)，包含 Windows、WSL2、Linux、macOS 及独立签名。
 
 Windows 负责 Android Studio、Compose 预览、Gradle 构建和 ADB 调试。WSL2 Ubuntu 24.04 可用于下载依赖、处理规则和开发 Go 代码。使用预编译核心时无需安装 Go 或 NDK。
 
@@ -41,7 +49,7 @@ Gradle Wrapper 8.11.1、Android Gradle Plugin 8.10.1 和 Kotlin 2.1.21 已在仓
 
 1. 在「节点」页扫码、选择二维码图片，或粘贴分享链接、Base64 内容或 HTTPS 订阅地址。扫码方向跟随系统。确认导入后才会请求订阅地址。
 2. 选择节点，点击「待测速」。客户端通过该节点发起到 `https://example.com/` 的 HTTPS HEAD 请求，仅显示耗时和简化错误。测试结果只代表该站点当时的可达性。
-3. 在「概览」页点击「连接」，按系统提示授权 VPN。显示「隧道已开启」代表本地核心已启动，仍需用目标应用验证实际访问。
+3. 在「概览」页点击「连接」，按系统提示授权 VPN。显示「已连接」代表本地核心已启动，仍需用目标应用验证实际访问。
 4. 断开 VPN 后可切换、编辑或删除节点。点「编辑」可更改名称、服务器、端口、凭据、传输协议和 TLS / REALITY 参数。编辑只修改本机副本，不会写回订阅源。
 
 ### 协议与导入格式
@@ -56,7 +64,7 @@ Gradle Wrapper 8.11.1、Android Gradle Plugin 8.10.1 和 Kotlin 2.1.21 已在仓
 | HTTP、HTTPS 代理 | 支持 TCP CONNECT。HTTP 需写明端口。单条 HTTPS 地址请确认打开「作为 HTTPS 代理」，也可使用 `https-proxy://` 明确指定代理 |
 | ShadowsocksR | `ssr://` 加 Base64 编码配置，算法、协议和混淆组合受辅助核心支持范围限制 |
 
-TUIC 和 SSR 使用 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35) 独立进程。Xray 继续处理 TUN、DNS 和分流，通过本机随机端口和临时认证连接该进程。辅助核心配置经标准输入传递，测速或连接结束后关闭进程。APK 包含 [Mihomo 许可证](app/src/main/assets/mihomo-LICENSE)。发布前请核对上游许可证和对应源码的分发要求。
+TUIC 和 SSR 使用 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo/tree/v1.19.35) 独立进程。Xray 继续处理 TUN、DNS 和分流，通过本机随机端口和临时认证连接该进程。辅助核心配置经标准输入传递，测速或连接结束后关闭进程。APK 包含 [Mihomo 许可证](app/src/main/assets/mihomo-LICENSE)。
 
 URI 中的密码和密钥应进行百分号编码，尤其是 `/`、`+`、`@` 和 `#`。单次导入最多 500 条，重复配置会合并。HTTPS 订阅不跟随重定向，暂不定时刷新订阅。
 
@@ -108,4 +116,8 @@ adb shell am instrument -w com.kai.shadowray.test/com.kai.shadowray.CoreSmoke
 - [内置资源](app/src/main/assets/) 包含精简规则及 libXray、Xray-core 和规则库的许可证。
 - [工具脚本](tools/) 用于下载核心、生成规则和准备 WSL2 环境。
 
-节点凭据保存在应用私有偏好中，未额外加密。请勿提交真实节点、订阅令牌、签名密钥、设备截图或调试日志。本仓库不包含本机 SDK 设置、预编译 AAR、APK 或用户节点。AdMob 代码保留，当前版本暂停广告请求。
+节点凭据保存在应用私有偏好中，未额外加密。请勿提交真实节点、订阅令牌、签名密钥、设备截图或调试日志。本仓库不包含本机 SDK 设置、预编译 AAR、APK 或用户节点。公开版不包含 AdMob 或 UMP SDK，旧广告示例移至 `extras/ads/`，不参与构建。
+
+## 许可证与源码
+
+Copyright © 2026 PHITIM。ShadowRay 自有代码采用 [GPL-3.0-only](LICENSE)，不提供担保。第三方组件保留各自许可，参见[组件来源与许可证](docs/THIRD_PARTY.md)。每个发布版本的源码可通过对应标签获取。
