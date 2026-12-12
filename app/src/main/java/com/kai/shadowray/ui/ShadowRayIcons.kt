@@ -10,6 +10,38 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 internal object ShadowRayIcons {
+    val Globe = outline("Globe") {
+        moveTo(12f, 2f)
+        curveTo(25.3f,2f,25.3f,22f,12f,22f)
+        curveTo(-1.3f,22f,-1.3f,2f,12f,2f)
+        curveTo(6f,6f,6f,18f,12f,22f)
+        curveTo(18f,18f,18f,6f,12f,2f)
+        moveTo(2f,12f); horizontalLineTo(22f)
+    }
+    val Scan = outline("Scan") {
+        moveTo(3f,9f); verticalLineTo(4f); horizontalLineTo(8f)
+        moveTo(16f,4f); horizontalLineTo(21f); verticalLineTo(9f)
+        moveTo(3f,15f); verticalLineTo(20f); horizontalLineTo(8f)
+        moveTo(16f,20f); horizontalLineTo(21f); verticalLineTo(15f)
+        moveTo(4f,12f); horizontalLineTo(20f)
+    }
+    val Image = outline("Image") {
+        moveTo(3f,4f); horizontalLineTo(21f);verticalLineTo(20f);horizontalLineTo(3f);close()
+        moveTo(3f,17f);lineTo(9f,11f);lineTo(15f,17f)
+        moveTo(13f,15f);lineTo(17f,11f);lineTo(21f,15f)
+        moveTo(14f,8f);horizontalLineTo(15f)
+    }
+    val Arrow = outline("Arrow") {
+        moveTo(12f,3f);verticalLineTo(21f)
+        moveTo(5f,14f);lineTo(12f,21f);lineTo(19f,14f)
+    }
+    val Next = outline("Next") {
+        moveTo(9f,5f);lineTo(16f,12f);lineTo(9f,19f)
+    }
+    val Ray = outline("Ray") {
+        moveTo(2f,11f);lineTo(22f,2f);lineTo(14f,22f);lineTo(10f,14f);close()
+        moveTo(10f,14f);lineTo(22f,2f)
+    }
     val Server = outline("Server") {
         moveTo(4f, 5f); horizontalLineTo(20f); verticalLineTo(10f)
         horizontalLineTo(4f); close()

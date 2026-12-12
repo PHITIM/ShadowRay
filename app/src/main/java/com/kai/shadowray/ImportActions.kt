@@ -1,5 +1,10 @@
 package com.kai.shadowray
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
+import com.kai.shadowray.ui.*
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.widget.Toast
@@ -72,13 +77,27 @@ fun ImportActions(enabled: Boolean, onImport: (String) -> Unit) {
         }
     }
     val active = enabled && !reading
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(enabled = active, onClick = {
-            camera.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setOrientationLocked(false).setPrompt("将节点二维码放入框内").setBeepEnabled(false))
-        }) { Text("扫码") }
-        OutlinedButton(enabled = active, onClick = { gallery.launch("image/*") }) { Text(if (reading) "识别中" else "图片") }
-        TextButton(enabled = active, onClick = { draft = "" }) { Text("链接 / 订阅") }
+    Glass(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val options = listOf(ShadowRayIcons.Scan to "扫码",
+                ShadowRayIcons.Image to if (reading) "识别中" else "图片",
+                ShadowRayIcons.Download to "链接 / 订阅")
+            options.forEachIndexed { index, (icon, label) ->
+                if (index > 0) VerticalDivider(Modifier.height(32.dp), color = Color.White.copy(.16f))
+                Column(Modifier.weight(1f).clickable(enabled = active) {
+                    when (index) {
+                        0 -> camera.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                            .setOrientationLocked(false).setPrompt("将节点二维码放入框内").setBeepEnabled(false))
+                        1 -> gallery.launch("image/*")
+                        else -> draft = ""
+                    }
+                }.padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(icon, null, Modifier.size(25.dp), tint = if (active) Ice else Pearl.copy(.65f))
+                    Spacer(Modifier.height(7.dp))
+                    Text(label, fontSize = 13.sp, color = if (active) Color.White else Pearl.copy(.7f))
+                }
+            }
+        }
     }
     draft?.let { value ->
         AlertDialog(onDismissRequest = { draft = null }, title = { Text("导入节点") },

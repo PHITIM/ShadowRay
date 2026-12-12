@@ -24,6 +24,8 @@ import kotlinx.coroutines.flow.asStateFlow
 data class TunnelStatus(
     val busy: Boolean = false, val running: Boolean = false, val message: String = "",
     val tx: Long = 0, val rx: Long = 0,
+    val seconds: Long = 0,
+    val rates: List<Pair<Long, Long>> = emptyList(),
 )
 
 class ShadowRayVpnService : VpnService() {
@@ -103,7 +105,8 @@ class ShadowRayVpnService : VpnService() {
 
     private suspend fun monitor() {
         val uid = Process.myUid()
-        var time = SystemClock.elapsedRealtime()
+        val started = SystemClock.elapsedRealtime()
+        var time = started
         var tx = TrafficStats.getUidTxBytes(uid)
         var rx = TrafficStats.getUidRxBytes(uid)
         while (true) {
@@ -112,7 +115,10 @@ class ShadowRayVpnService : VpnService() {
             val up = TrafficStats.getUidTxBytes(uid)
             val down = TrafficStats.getUidRxBytes(uid)
             fun rate(delta: Long) = delta.coerceAtLeast(0) * 1000 / (now - time).coerceAtLeast(1)
-            state.value = state.value.copy(tx = rate(up - tx), rx = rate(down - rx))
+            val send = rate(up - tx)
+            val receive = rate(down - rx)
+            state.value = state.value.copy(tx = send, rx = receive, seconds = (now - started) / 1000,
+                rates = state.value.rates.takeLast(23) + (send to receive))
             time = now
             tx = up
             rx = down

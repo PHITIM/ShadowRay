@@ -4,7 +4,7 @@ ShadowRay 是基于 Xray-core 的 Android VPN 客户端。界面使用 Kotlin �
 
 | 项目 | 当前配置 |
 | --- | --- |
-| 版本 | 0.1.9（versionCode 10，调试版） |
+| 版本 | 0.2.0（versionCode 11，调试版） |
 | 应用 ID | `com.kai.shadowray` |
 | 兼容目标 | Android 10–16，最低 API 29，编译和目标 API 36 |
 | 默认网络设置 | 规则分流、仅 IPv4、加密 DNS |
@@ -29,6 +29,12 @@ wsl -d Ubuntu-24.04 --exec python3 tools/fetch_core.py
 调试包位于 `app/build/outputs/apk/debug/app-debug.apk`。连接已授权的测试手机后，可用 `adb install -r app/build/outputs/apk/debug/app-debug.apk` 安装。不同电脑生成的调试签名可能不同，覆盖安装前请确认签名一致并备份节点。
 
 Gradle Wrapper 8.11.1、Android Gradle Plugin 8.10.1 和 Kotlin 2.1.21 已在仓库中固定。若需准备 WSL2 开发工具，可在 Ubuntu 中运行 [tools/setup-wsl.sh](tools/setup-wsl.sh)。该脚本使用 apt 安装基础工具，可能需要 sudo。
+
+## 界面与连接状态
+
+概览、节点和设置使用统一的深蓝色半透明面板与悬浮导航。界面通过 Compose 渐变、矢量路径和描边模拟玻璃反光，不依赖系统背景模糊。首页右上角可以进入路由设置，当前节点卡片可以打开节点列表。
+
+连接期间显示本次隧道开启时长。两条速率曲线使用应用 UID 最近 24 次采样，约每秒更新一次，各自按峰值缩放，断开后清零。它们包含 ShadowRay 自身的网络流量，不代表全机流量。
 
 ## 首次连接
 
