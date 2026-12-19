@@ -7,9 +7,9 @@
 ## Installation
 
 1. Open the release page on your phone. Under **Assets**, download the file ending in `.apk`. One APK covers all four supported CPU architectures. You do not need root access or a separate proxy core.
-2. Compare the download with `SHA256SUMS.txt` from the same release. In PowerShell, run `Get-FileHash .\ShadowRay-0.3.3.apk -Algorithm SHA256`. On Linux, run `sha256sum ShadowRay-0.3.3.apk`. Stop if the hashes differ.
+2. Compare the download with `SHA256SUMS.txt` from the same release. In PowerShell, run `Get-FileHash .\ShadowRay-0.3.4.apk -Algorithm SHA256`. On Linux, run `sha256sum ShadowRay-0.3.4.apk`. Stop if the hashes differ.
 3. Open the APK. If prompted, temporarily allow the browser or file manager you used to install unknown apps. Revoke that permission afterward. The package ID is `com.kai.shadowray`.
-4. To verify the signer, use Android SDK Build Tools and run `apksigner verify --print-certs ShadowRay-0.3.3.apk`. The release certificate SHA-256 fingerprint is `f15b80ec6828ae869bbfe266fe971b7b691d0adb6c0a8f45c71ca5b1be7687fb`.
+4. To verify the signer, use Android SDK Build Tools and run `apksigner verify --print-certs ShadowRay-0.3.4.apk`. The release certificate SHA-256 fingerprint is `f15b80ec6828ae869bbfe266fe971b7b691d0adb6c0a8f45c71ca5b1be7687fb`.
 
 ## Upgrades and migration
 
@@ -27,7 +27,7 @@
 
 ## Software updates and download tests
 
-- Install 0.3.3 manually over the official 0.3.2 build. For subsequent releases, open **Settings → Software update (软件更新)** to check, view release notes, pause, or resume. A dot on Settings indicates an update.
+- Install 0.3.4 manually over the official 0.3.2 build. For subsequent releases, open **Settings → Software update (软件更新)** to check, view release notes, pause, or resume. A dot on Settings indicates an update.
 - By default the app checks stable GitHub Releases every 24 hours and downloads automatically only on unmetered Wi-Fi. You can disable either option or opt into previews. Manual downloads may use mobile data.
 - Official builds check the file digest, signing certificate, package name, and version. Debug and differently signed builds cannot install official updates in place. If prompted, grant installation permission and tap Install again. Installation interrupts the VPN.
 - With the VPN disconnected, tap **测带宽** to download up to 5 MiB of sample data from Cloudflare through that node. Network overhead is extra. The result measures one connection and depends on the path and server. You can cancel the test.

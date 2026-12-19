@@ -1,10 +1,12 @@
+<img src="docs/shadowray-icon.png" alt="ShadowRay" width="96" height="96">
+
 # ShadowRay · Android
 
 **简体中文** | [English](README.en.md)
 
-**[下载 Android 安装包](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.3/ShadowRay-0.3.3.apk)** · [所有版本及校验文件](https://github.com/PHITIM/ShadowRay/releases) · [安装与使用](docs/USAGE.md) · [环境与打包](docs/BUILD.md) · [下载 v0.3.3 源码](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.3.zip)
+**[下载 Android 安装包](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.4/ShadowRay-0.3.4.apk)** · [所有版本及校验文件](https://github.com/PHITIM/ShadowRay/releases) · [安装与使用](docs/USAGE.md) · [环境与打包](docs/BUILD.md) · [下载 v0.3.4 源码](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.4.zip)
 
-适用于 Android 10–16 的多协议客户端。请自备可信节点或订阅。普通用户下载 **ShadowRay-0.3.3.apk** 即可，支持 arm64-v8a、armeabi-v7a、x86 和 x86_64。源码压缩包供开发者使用。
+适用于 Android 10–16 的多协议客户端。请自备可信节点或订阅。普通用户下载 **ShadowRay-0.3.4.apk** 即可，支持 arm64-v8a、armeabi-v7a、x86 和 x86_64。源码压缩包供开发者使用。
 
 ## 产品截图
 
@@ -20,7 +22,7 @@ ShadowRay 是基于 Xray-core 的 Android VPN 客户端。界面使用 Kotlin �
 
 | 项目 | 当前配置 |
 | --- | --- |
-| 版本 | 0.3.3（versionCode 15，签名发布版） |
+| 版本 | 0.3.4（versionCode 16，签名发布版） |
 | 应用 ID | `com.kai.shadowray` |
 | 兼容目标 | Android 10–16，最低 API 29，编译和目标 API 36 |
 | 默认网络设置 | 规则分流、仅 IPv4、加密 DNS |
@@ -55,11 +57,10 @@ Gradle Wrapper 8.11.1、Android Gradle Plugin 8.10.1 和 Kotlin 2.1.21 已在仓
 
 连接期间显示本次隧道开启时长。两条速率曲线使用应用 UID 最近 24 次采样，约每秒更新一次，各自按峰值缩放，断开后清零。它们包含 ShadowRay 自身的网络流量，不代表全机流量。
 
-## 0.3.3 更新
+## 0.3.4 更新
 
-- 使用 0.3.2 正式版的用户需手动安装本次更新。此后可在「设置 → 软件更新」检查新版，安装需系统确认。
-- 节点卡片新增「测带宽」。断开 VPN 后可测试单连接下载速度，每次最多读取 5 MiB 测试数据。
-- Xray 版本移至设置页底部。上方截图来自 0.3.2，部分控件位置已有调整。
+- 新增自适应桌面图标、Android 13 及以上的单色主题图标和 VPN 通知栏图标。上方截图来自 0.3.2，部分控件位置已有调整。
+- 0.3.3 正式版可在「设置 → 软件更新 → 立即检查」升级。0.3.2 正式版请直接下载安装本版。安装会中断 VPN。
 
 ## 首次连接
 

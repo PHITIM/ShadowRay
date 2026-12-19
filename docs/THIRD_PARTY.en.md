@@ -6,7 +6,7 @@
 
 ShadowRay’s own code uses [GPL-3.0-only](../LICENSE). The following components retain their upstream copyrights and licenses.
 
-The [v0.3.3 release](https://github.com/PHITIM/ShadowRay/releases/tag/v0.3.3) includes the app source and `ShadowRay-upstream-0.3.3.zip`. The latter contains snapshots of the projects below, the full rule files, the extraction script, and license texts. See [fetch_core.py](../tools/fetch_core.py) and [fetch_mihomo.py](../tools/fetch_mihomo.py) for pinned Android downloads and SHA-256 digests.
+The [v0.3.4 release](https://github.com/PHITIM/ShadowRay/releases/tag/v0.3.4) includes the app source and `ShadowRay-upstream-0.3.4.zip`. The latter contains snapshots of the projects below, the full rule files, the extraction script, and license texts. See [fetch_core.py](../tools/fetch_core.py) and [fetch_mihomo.py](../tools/fetch_mihomo.py) for pinned Android downloads and SHA-256 digests.
 
 | Component | Source | License and build details |
 | --- | --- | --- |

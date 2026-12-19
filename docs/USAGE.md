@@ -7,9 +7,9 @@
 ## 安装
 
 1. 在手机上打开发布页，在 Assets 中选择扩展名为 `.apk` 的文件。通用包已包含四种 CPU 架构，不需要另装代理核心或获取 Root 权限。
-2. 可在电脑上核对文件摘要与同一发行版的 `SHA256SUMS.txt`。PowerShell 使用 `Get-FileHash .\ShadowRay-0.3.3.apk -Algorithm SHA256`，Linux 使用 `sha256sum ShadowRay-0.3.3.apk`。摘要不符时不要安装。
+2. 可在电脑上核对文件摘要与同一发行版的 `SHA256SUMS.txt`。PowerShell 使用 `Get-FileHash .\ShadowRay-0.3.4.apk -Algorithm SHA256`，Linux 使用 `sha256sum ShadowRay-0.3.4.apk`。摘要不符时不要安装。
 3. 点击文件安装。如系统要求，只给当前下载工具临时授予安装未知应用权限，安装后可关闭。应用包名为 `com.kai.shadowray`。
-4. 需要核验发布者时，使用 Android SDK Build Tools 的 `apksigner verify --print-certs ShadowRay-0.3.3.apk`。本版本发布证书的 SHA-256 为 `f15b80ec6828ae869bbfe266fe971b7b691d0adb6c0a8f45c71ca5b1be7687fb`。
+4. 需要核验发布者时，使用 Android SDK Build Tools 的 `apksigner verify --print-certs ShadowRay-0.3.4.apk`。本版本发布证书的 SHA-256 为 `f15b80ec6828ae869bbfe266fe971b7b691d0adb6c0a8f45c71ca5b1be7687fb`。
 
 ## 升级与迁移
 
@@ -27,7 +27,7 @@
 
 ## 软件更新和下载测速
 
-- 0.3.2 尚无更新入口。先手动安装 0.3.3 正式版，以后可在「设置 → 软件更新」立即检查、查看更新日志、暂停和继续下载。设置图标上的小圆点表示有新版。
+- 0.3.2 尚无更新入口。先手动安装 0.3.4 正式版，以后可在「设置 → 软件更新」立即检查、查看更新日志、暂停和继续下载。设置图标上的小圆点表示有新版。
 - 默认每 24 小时从 GitHub Releases 检查稳定版，仅在非计费 Wi-Fi 自动下载安装包。可分别关闭这些功能或选择接收测试版。手动下载可能使用移动数据。
 - 官方包会核验摘要、签名、包名和版本，调试及其他签名的构建无法直接安装官方更新。按系统提示允许安装后，回到页面再点安装。安装会中断 VPN。
 - 断开 VPN 后点节点的「测带宽」，通过该节点从 Cloudflare 下载最多 5 MiB 样本，显示单连接下载速率。协议开销另计，结果受网络和测速服务器影响，可随时取消。

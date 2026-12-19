@@ -15,11 +15,11 @@
 ## 2. 获取源码
 
 ```sh
-git clone --branch v0.3.3 --depth 1 https://github.com/PHITIM/ShadowRay.git
+git clone --branch v0.3.4 --depth 1 https://github.com/PHITIM/ShadowRay.git
 cd ShadowRay
 ```
 
-也可解压 [v0.3.3 源码 ZIP](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.3.zip)，在包含 `settings.gradle.kts` 的目录打开终端。要开发最新代码可克隆默认分支。
+也可解压 [v0.3.4 源码 ZIP](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.4.zip)，在包含 `settings.gradle.kts` 的目录打开终端。要开发最新代码可克隆默认分支。
 
 ## 3. 下载核心并构建
 

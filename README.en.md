@@ -1,10 +1,12 @@
+<img src="docs/shadowray-icon.png" alt="ShadowRay" width="96" height="96">
+
 # ShadowRay · Android
 
 [简体中文](README.md) | **English**
 
-**[Download the Android APK](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.3/ShadowRay-0.3.3.apk)** · [Releases and checksums](https://github.com/PHITIM/ShadowRay/releases) · [User guide](docs/USAGE.en.md) · [Build guide](docs/BUILD.en.md) · [Source ZIP](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.3.zip)
+**[Download the Android APK](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.4/ShadowRay-0.3.4.apk)** · [Releases and checksums](https://github.com/PHITIM/ShadowRay/releases) · [User guide](docs/USAGE.en.md) · [Build guide](docs/BUILD.en.md) · [Source ZIP](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.4.zip)
 
-ShadowRay is a multi-protocol VPN client for Android 10–16. Bring your own trusted server or subscription. Download **ShadowRay-0.3.3.apk** to install on arm64-v8a, armeabi-v7a, x86, or x86_64. The app interface is in Chinese. The [user guide](docs/USAGE.en.md) pairs English instructions with the labels on screen.
+ShadowRay is a multi-protocol VPN client for Android 10–16. Bring your own trusted server or subscription. Download **ShadowRay-0.3.4.apk** to install on arm64-v8a, armeabi-v7a, x86, or x86_64. The app interface is in Chinese. The [user guide](docs/USAGE.en.md) pairs English instructions with the labels on screen.
 
 ## Screenshots
 
@@ -20,7 +22,7 @@ ShadowRay uses Kotlin and Jetpack Compose. Android’s VpnService creates a TUN 
 
 | Setting | Value |
 | --- | --- |
-| Release | 0.3.3, versionCode 15 |
+| Release | 0.3.4, versionCode 16 |
 | Application ID | `com.kai.shadowray` |
 | SDK | Minimum API 29, compile and target API 36 |
 | Defaults | Rule-based routing, IPv4 only, encrypted DNS |
@@ -39,11 +41,10 @@ chmod +x gradlew
 
 The scripts verify the pinned downloads. The debug APK is in `app/build/outputs/apk/debug/`. See the [build guide](docs/BUILD.en.md) for Windows, WSL2, Android Studio, release signing, and troubleshooting. The project pins Gradle 8.11.1, Android Gradle Plugin 8.10.1, and Kotlin 2.1.21.
 
-## Changes in 0.3.3
+## Changes in 0.3.4
 
-- Install this update manually over the official 0.3.2 build. Future updates are available under Settings → Software update (软件更新), with system confirmation.
-- Disconnect the VPN and tap 测带宽 on a node to measure single-connection download speed. Each test reads up to 5 MiB of sample data.
-- The Xray version now appears at the bottom of Settings. Screenshots above show 0.3.2 and some controls have moved.
+- New adaptive launcher icon, monochrome themed icon for Android 13 and later, and VPN notification icon. Screenshots above show 0.3.2 and some controls have moved.
+- On the official 0.3.3 build, go to Settings → Software update (软件更新) → Check now (立即检查). On 0.3.2, download and install this APK manually. Installation interrupts the VPN.
 
 ## First connection
 
