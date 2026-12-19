@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- 单色主题通过两翼之间的留白表现折面。 -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M29.2,49.4 Q54,42.3 74.7,31 Q77.9,29.5 76.45,33.2 Q65.1,54.5 59.4,77.8 Q58.5,81 56.6,78.2 L49.6,63.8 L68,39.6 L43.6,58.7 L29.1,52.7 Q25.7,51.1 29.2,49.4Z" />
+</vector>

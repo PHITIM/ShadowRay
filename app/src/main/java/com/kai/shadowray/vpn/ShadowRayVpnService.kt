@@ -160,7 +160,7 @@ class ShadowRayVpnService : VpnService() {
     /** 前台通知提供断开入口，用户无需返回应用操作。 */
     private fun notification(text: String) = NotificationCompat.Builder(this, CHANNEL)
         .setContentTitle("ShadowRay").setContentText(text).setOngoing(true)
-        .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+        .setSmallIcon(com.kai.shadowray.R.drawable.ic_ray_notification)
         .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
         .addAction(0, "断开", PendingIntent.getService(this, 1,
             Intent(this, ShadowRayVpnService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE))

@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- 通知栏由系统着色，放大单色纸翼以适应小尺寸。 -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M2.3,10 Q12,7 20.7,2.2 Q22.4,1.4 21.6,3.3 Q17,12 14.4,21.3 Q14,22.8 13.1,21.3 L10.4,15 L17.5,6.5 L8.2,13.8 L2.2,11.4 Q0.8,10.7 2.3,10Z" />
+</vector>
