@@ -86,6 +86,14 @@ internal object ShadowRayIcons {
         moveTo(10f, 16f); verticalLineTo(20f)
     }
 
+    val Clipboard = outline("Clipboard") {
+        moveTo(8f, 5f); horizontalLineTo(5f); verticalLineTo(21f)
+        horizontalLineTo(19f); verticalLineTo(5f); horizontalLineTo(16f)
+        moveTo(8f, 3f); horizontalLineTo(16f); verticalLineTo(7f); horizontalLineTo(8f); close()
+        moveTo(9f, 12f); horizontalLineTo(15f)
+        moveTo(9f, 16f); horizontalLineTo(13f)
+    }
+
     val Download = outline("Download") {
         moveTo(12f, 4f); verticalLineTo(15f)
         moveTo(8f, 11f); lineTo(12f, 15f); lineTo(16f, 11f)

@@ -10,6 +10,7 @@ data class ProxyNode(
     val outbound: String,
     val latencyMs: Int = 0,
     val ipv4Only: Boolean = DEFAULT_IPV4_ONLY,
+    val download: String? = null, // 最近一次下载速率，不随节点持久化。
 ) {
     // 界面使用用户熟悉的协议名，配置仍使用核心协议标识。
     val title get() = when (protocol) {

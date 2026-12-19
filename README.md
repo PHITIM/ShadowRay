@@ -2,9 +2,9 @@
 
 **简体中文** | [English](README.en.md)
 
-**[下载 Android 安装包](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.2/ShadowRay-0.3.2.apk)** · [所有版本及校验文件](https://github.com/PHITIM/ShadowRay/releases) · [安装与使用](docs/USAGE.md) · [环境与打包](docs/BUILD.md) · [下载 v0.3.2 源码](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.2.zip)
+**[下载 Android 安装包](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.3/ShadowRay-0.3.3.apk)** · [所有版本及校验文件](https://github.com/PHITIM/ShadowRay/releases) · [安装与使用](docs/USAGE.md) · [环境与打包](docs/BUILD.md) · [下载 v0.3.3 源码](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.3.zip)
 
-适用于 Android 10–16 的多协议客户端。请自备可信节点或订阅。普通用户下载 **ShadowRay-0.3.2.apk** 即可，支持 arm64-v8a、armeabi-v7a、x86 和 x86_64。源码压缩包供开发者使用。
+适用于 Android 10–16 的多协议客户端。请自备可信节点或订阅。普通用户下载 **ShadowRay-0.3.3.apk** 即可，支持 arm64-v8a、armeabi-v7a、x86 和 x86_64。源码压缩包供开发者使用。
 
 ## 产品截图
 
@@ -20,7 +20,7 @@ ShadowRay 是基于 Xray-core 的 Android VPN 客户端。界面使用 Kotlin �
 
 | 项目 | 当前配置 |
 | --- | --- |
-| 版本 | 0.3.2（versionCode 14，签名发布版） |
+| 版本 | 0.3.3（versionCode 15，签名发布版） |
 | 应用 ID | `com.kai.shadowray` |
 | 兼容目标 | Android 10–16，最低 API 29，编译和目标 API 36 |
 | 默认网络设置 | 规则分流、仅 IPv4、加密 DNS |
@@ -55,9 +55,15 @@ Gradle Wrapper 8.11.1、Android Gradle Plugin 8.10.1 和 Kotlin 2.1.21 已在仓
 
 连接期间显示本次隧道开启时长。两条速率曲线使用应用 UID 最近 24 次采样，约每秒更新一次，各自按峰值缩放，断开后清零。它们包含 ShadowRay 自身的网络流量，不代表全机流量。
 
+## 0.3.3 更新
+
+- 使用 0.3.2 正式版的用户需手动安装本次更新。此后可在「设置 → 软件更新」检查新版，安装需系统确认。
+- 节点卡片新增「测带宽」。断开 VPN 后可测试单连接下载速度，每次最多读取 5 MiB 测试数据。
+- Xray 版本移至设置页底部。上方截图来自 0.3.2，部分控件位置已有调整。
+
 ## 首次连接
 
-1. 在「节点」页扫码、选择二维码图片，或粘贴分享链接、Base64 内容或 HTTPS 订阅地址。扫码方向跟随系统。确认导入后才会请求订阅地址。
+1. 在「节点」页扫码、选择二维码图片，或粘贴分享链接、Base64 内容或 HTTPS 订阅地址。扫码、相册识别和点击「剪贴板」均会直接导入，订阅地址会被立即访问，请只使用可信来源。
 2. 选择节点，点击「待测速」。客户端通过该节点发起到 `https://example.com/` 的 HTTPS HEAD 请求，仅显示耗时和简化错误。测试结果只代表该站点当时的可达性。
 3. 在「概览」页点击「连接」，按系统提示授权 VPN。显示「已连接」代表本地核心已启动，仍需用目标应用验证实际访问。
 4. 断开 VPN 后可切换、编辑或删除节点。点「编辑」可更改名称、服务器、端口、凭据、传输协议和 TLS / REALITY 参数。编辑只修改本机副本，不会写回订阅源。
@@ -69,7 +75,7 @@ Gradle Wrapper 8.11.1、Android Gradle Plugin 8.10.1 和 Kotlin 2.1.21 已在仓
 | VLESS、VMess AEAD、Trojan、Shadowsocks | 原分享链接，兼容旧版 Base64 VMess JSON |
 | Hysteria2 | `hy2://` 或 `hysteria2://`，使用 libXray 解析 |
 | TUIC | `tuic://`，v4 使用令牌，v5 使用 UUID 和密码。支持编辑 SNI、ALPN、拥塞控制和 UDP 转发模式 |
-| WireGuard | `wg://`、`wireguard://` 或单对端配置。在「节点 → 链接 / 订阅」选择 64 KB 以内的 .conf，或粘贴以 `[Interface]` 开头的配置。需要 Address、PrivateKey、PublicKey、Endpoint 和 AllowedIPs。沿用应用 DNS，不执行配置内的脚本 |
+| WireGuard | `wg://`、`wireguard://` 或单对端配置。在「节点 → 手动」选择 64 KB 以内的 .conf，或粘贴以 `[Interface]` 开头的配置。需要 Address、PrivateKey、PublicKey、Endpoint 和 AllowedIPs。沿用应用 DNS，不执行配置内的脚本 |
 | SOCKS5 | `socks5://`、`socks5h://`、`socks://`，支持用户名和密码 |
 | HTTP、HTTPS 代理 | 支持 TCP CONNECT。HTTP 需写明端口。单条 HTTPS 地址请确认打开「作为 HTTPS 代理」，也可使用 `https-proxy://` 明确指定代理 |
 | ShadowsocksR | `ssr://` 加 Base64 编码配置，算法、协议和混淆组合受辅助核心支持范围限制 |

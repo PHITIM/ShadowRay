@@ -2,9 +2,9 @@
 
 **简体中文** | [English](THIRD_PARTY.en.md)
 
-ShadowRay 自有代码使用 [GPL-3.0-only](../LICENSE)。本页记录 v0.3.2 的主要组件。各上游组件的版权和许可证保持不变。
+ShadowRay 自有代码使用 [GPL-3.0-only](../LICENSE)。本页记录 v0.3.3 的主要组件。各上游组件的版权和许可证保持不变。
 
-[发布页](https://github.com/PHITIM/ShadowRay/releases/tag/v0.3.2)提供应用源码及 `ShadowRay-upstream-0.3.2.zip`。后者包含以下上游项目的源码快照、完整规则文件、提取脚本及许可。预编译 Android 核心的固定下载地址和 SHA-256 见 [fetch_core.py](../tools/fetch_core.py) 与 [fetch_mihomo.py](../tools/fetch_mihomo.py)。
+[发布页](https://github.com/PHITIM/ShadowRay/releases/tag/v0.3.3)提供应用源码及 `ShadowRay-upstream-0.3.3.zip`。后者包含以下上游项目的源码快照、完整规则文件、提取脚本及许可。预编译 Android 核心的固定下载地址和 SHA-256 见 [fetch_core.py](../tools/fetch_core.py) 与 [fetch_mihomo.py](../tools/fetch_mihomo.py)。
 
 | 组件 | 上游源码 | 许可及构建说明 |
 | --- | --- | --- |
@@ -15,4 +15,4 @@ ShadowRay 自有代码使用 [GPL-3.0-only](../LICENSE)。本页记录 v0.3.2 �
 
 上游压缩包中的 Go 源码附带模块清单，重建时需要下载相应依赖并按上游要求准备 Go 与 Android NDK。重建精简规则时，将归档内的 geoip.dat 和 geosite.dat 放在本项目 work 目录，运行本项目 tools/pack_routes.py。
 
-Android 客户端还使用 [AndroidX / Jetpack Compose](https://android.googlesource.com/platform/frameworks/support/)、[Kotlin](https://github.com/JetBrains/kotlin)、[协程](https://github.com/Kotlin/kotlinx.coroutines)、[ZXing](https://github.com/zxing/zxing) 和 [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded)。具体依赖和版本见 [Gradle 构建配置](../app/build.gradle.kts)，完整依赖树可用 `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` 查看。旧的广告示例位于 extras/ads，公开 APK 不编译这些示例。
+Android 客户端使用 [Gson 2.11.0](https://github.com/google/gson/tree/gson-parent-2.11.0) 解析更新信息，还使用 [AndroidX / Jetpack Compose](https://android.googlesource.com/platform/frameworks/support/)、[Kotlin](https://github.com/JetBrains/kotlin)、[协程](https://github.com/Kotlin/kotlinx.coroutines)、[ZXing](https://github.com/zxing/zxing) 和 [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded)。具体依赖和版本见 [Gradle 构建配置](../app/build.gradle.kts)，完整依赖树可用 `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` 查看。旧的广告示例位于 extras/ads，公开 APK 不编译这些示例。

@@ -15,8 +15,8 @@ android {
         testInstrumentationRunner = "com.kai.shadowray.CoreSmoke"
         minSdk = 29
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.3.2"
+        versionCode = 15
+        versionName = "0.3.3"
     }
 
     buildFeatures {
@@ -53,6 +53,7 @@ val verifyProtocolHelpers by tasks.registering {
 tasks.named("preBuild").configure { dependsOn(verifyProtocolHelpers) }
 
 dependencies {
+    implementation("com.google.code.gson:gson:2.11.0")
     implementation("androidx.work:work-runtime:2.10.1")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("com.google.zxing:core:3.5.3")

@@ -1,0 +1,4 @@
+<paths>
+    <!-- 暂存中的分片和节点偏好都不在可分享目录内。 -->
+    <cache-path name="verified" path="app-updates/verified/" />
+</paths>

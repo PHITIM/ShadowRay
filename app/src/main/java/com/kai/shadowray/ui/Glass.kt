@@ -101,7 +101,7 @@ internal fun Glass(
 
 /** 导航选中态只改变高光和颜色，保持三个入口的位置稳定。 */
 @Composable
-internal fun GlassDock(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun GlassDock(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modifier, hasUpdate: Boolean = false) {
     val labels = listOf("概览","节点","设置")
     val icons = listOf(Icons.Outlined.Home, ShadowRayIcons.Globe, Icons.Outlined.Settings)
     Glass(modifier.fillMaxWidth(), radius = 44) {
@@ -115,7 +115,13 @@ internal fun GlassDock(tab: Int, onTab: (Int) -> Unit, modifier: Modifier = Modi
                     .selectable(active, role = Role.Tab) { onTab(index) }.padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     val color = if (active) white else Pearl.copy(.82f)
-                    Icon(icons[index], null, tint = color, modifier = Modifier.size(24.dp))
+                    Box {
+                        Icon(icons[index], null, tint = color, modifier = Modifier.size(24.dp))
+                        if (index == 2 && hasUpdate) {
+                            Box(Modifier.align(Alignment.TopEnd).offset(x = 5.dp)
+                                .size(7.dp).background(Mint, CircleShape))
+                        }
+                    }
                     Text(title, color = color, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium)
                 }
             }

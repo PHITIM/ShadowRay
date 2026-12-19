@@ -2,9 +2,9 @@
 
 [简体中文](README.md) | **English**
 
-**[Download the Android APK](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.2/ShadowRay-0.3.2.apk)** · [Releases and checksums](https://github.com/PHITIM/ShadowRay/releases) · [User guide](docs/USAGE.en.md) · [Build guide](docs/BUILD.en.md) · [Source ZIP](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.2.zip)
+**[Download the Android APK](https://github.com/PHITIM/ShadowRay/releases/download/v0.3.3/ShadowRay-0.3.3.apk)** · [Releases and checksums](https://github.com/PHITIM/ShadowRay/releases) · [User guide](docs/USAGE.en.md) · [Build guide](docs/BUILD.en.md) · [Source ZIP](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.3.zip)
 
-ShadowRay is a multi-protocol VPN client for Android 10–16. Bring your own trusted server or subscription. Download **ShadowRay-0.3.2.apk** to install on arm64-v8a, armeabi-v7a, x86, or x86_64. The app interface is in Chinese. The [user guide](docs/USAGE.en.md) pairs English instructions with the labels on screen.
+ShadowRay is a multi-protocol VPN client for Android 10–16. Bring your own trusted server or subscription. Download **ShadowRay-0.3.3.apk** to install on arm64-v8a, armeabi-v7a, x86, or x86_64. The app interface is in Chinese. The [user guide](docs/USAGE.en.md) pairs English instructions with the labels on screen.
 
 ## Screenshots
 
@@ -20,7 +20,7 @@ ShadowRay uses Kotlin and Jetpack Compose. Android’s VpnService creates a TUN 
 
 | Setting | Value |
 | --- | --- |
-| Release | 0.3.2, versionCode 14 |
+| Release | 0.3.3, versionCode 15 |
 | Application ID | `com.kai.shadowray` |
 | SDK | Minimum API 29, compile and target API 36 |
 | Defaults | Rule-based routing, IPv4 only, encrypted DNS |
@@ -39,9 +39,15 @@ chmod +x gradlew
 
 The scripts verify the pinned downloads. The debug APK is in `app/build/outputs/apk/debug/`. See the [build guide](docs/BUILD.en.md) for Windows, WSL2, Android Studio, release signing, and troubleshooting. The project pins Gradle 8.11.1, Android Gradle Plugin 8.10.1, and Kotlin 2.1.21.
 
+## Changes in 0.3.3
+
+- Install this update manually over the official 0.3.2 build. Future updates are available under Settings → Software update (软件更新), with system confirmation.
+- Disconnect the VPN and tap 测带宽 on a node to measure single-connection download speed. Each test reads up to 5 MiB of sample data.
+- The Xray version now appears at the bottom of Settings. Screenshots above show 0.3.2 and some controls have moved.
+
 ## First connection
 
-1. Open **Nodes (节点)**. Scan a QR code, select an image, or paste a share link, Base64 list, or HTTPS subscription. The scanner follows system rotation. Confirm the import to fetch a subscription.
+1. Open **Nodes (节点)**. Scan a QR code, select an image, or paste a share link, Base64 list, or HTTPS subscription. The scanner follows system rotation. Scanning a code, picking an image, or tapping Clipboard (剪贴板) imports immediately and may contact a subscription URL. Only use trusted sources.
 2. Select a node and tap **Test (待测速)**. ShadowRay sends an HTTPS HEAD request to `https://example.com/` through that node. This measures reachability to that site at that moment.
 3. In **Overview (概览)**, tap **Connect (连接)** and grant Android VPN permission. **Connected (已连接)** means the local tunnel is running. Verify access in your browser.
 4. Disconnect before switching, editing, or deleting nodes. Changes to credentials, transports, and TLS or REALITY settings affect only the local copy.

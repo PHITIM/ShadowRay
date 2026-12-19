@@ -7,6 +7,9 @@ import com.kai.shadowray.data.*
 import com.kai.shadowray.vpn.ShadowRayVpnService
 import com.kai.shadowray.vpn.TunnelStatus
 import com.kai.shadowray.xray.NativeXrayBridge
+import com.kai.shadowray.xray.BandwidthProbe
+import com.kai.shadowray.xray.ProtocolSession
+import java.util.Locale
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -93,6 +96,52 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private var downloadJob: Job? = null
+
+    /** 点击才下载样本，结果只在内存中保留。取消后等后台释放核心再解锁界面。 */
+    fun testDownload(id: String) {
+        if (state.value.working || ShadowRayVpnService.status.value.busy) return
+        val node = state.value.nodes.firstOrNull { it.id == id } ?: return
+        state.update { it.copy(working = true, testingId = id, note = "正在通过节点下载 Cloudflare 测试数据…") }
+        downloadJob = viewModelScope.launch {
+            var message = "已取消下载测速"
+            var result: String? = null
+            try {
+                val speed = withContext(Dispatchers.IO) {
+                    withNode(node) { BandwidthProbe.run(it.outbound) }
+                }
+                result = String.format(Locale.US, "%.1f Mbps", speed)
+                message = "单连接下载 · $result"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: java.net.SocketTimeoutException) {
+                message = "下载测速超时，请稍后重试"
+            } catch (_: Exception) {
+                message = "下载测速失败，请检查节点或稍后重试"
+            } finally {
+                state.update { current ->
+                    current.copy(working = false, testingId = null, note = message,
+                        nodes = current.nodes.map { if (it.id == id) it.copy(download = result) else it })
+                }
+                downloadJob = null
+            }
+        }
+    }
+
+    fun cancelDownload() {
+        downloadJob?.cancel()
+    }
+
+    /** 在后台线程独占核心，防止迟到的 VPN 授权回调与测速相互关闭对方的会话。 */
+    private suspend fun <T> withNode(node: ProxyNode, test: suspend (ProtocolSession) -> T): T {
+        check(NativeXrayBridge.sessionLock.tryLock())
+        return try {
+            ProtocolSession.open(getApplication(), node).use { test(it) }
+        } finally {
+            NativeXrayBridge.sessionLock.unlock()
+        }
+    }
+
     /** 测速复用正式连接的协议适配逻辑，结束后自动关闭临时会话。 */
     fun measure(id: String) {
         if (uiState.value.locked) return
@@ -101,7 +150,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    com.kai.shadowray.xray.ProtocolSession.open(getApplication(), node).use {
+                    withNode(node) {
                         NativeXrayBridge.checkOutbound(it.outbound.toString())
                     }
                 }
@@ -118,6 +167,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val version: String? = null, val working: Boolean = true, val note: String = "",
         val vpn: TunnelStatus = TunnelStatus(),
         val splitRouting: Boolean = true,
+        val testingId: String? = null,
     ) {
         val mode get() = if (splitRouting) "规则分流" else "全局代理"
         val locked get() = working || vpn.busy

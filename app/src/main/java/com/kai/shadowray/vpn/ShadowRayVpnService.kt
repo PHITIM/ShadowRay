@@ -49,7 +49,7 @@ class ShadowRayVpnService : VpnService() {
                 val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
                 ServiceCompat.startForeground(this, ID, notification("正在启动隧道"), type)
                 state.value = TunnelStatus(busy = true, message = "正在启动 Xray")
-                session = scope.launch { runSession() }
+                session = scope.launch { runSession() }.takeIf { it.isActive }
             }
             else -> if (session == null) stopSelf() else session?.cancel()
         }
@@ -58,6 +58,13 @@ class ShadowRayVpnService : VpnService() {
 
     /** 依次加载节点、准备规则、建立系统接口并启动出站核心。 */
     private suspend fun runSession() {
+        if (!NativeXrayBridge.sessionLock.tryLock()) {
+            state.value = TunnelStatus(message = "请等待节点测试结束后再连接")
+            session = null
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
         var failure = ""
         try {
             val (node, rules) = withContext(Dispatchers.IO) {
@@ -110,6 +117,7 @@ class ShadowRayVpnService : VpnService() {
         } catch (_: Throwable) {
             failure = "启动失败，请检查节点和系统 VPN 授权"
         } finally {
+            NativeXrayBridge.sessionLock.unlock()
             state.value = TunnelStatus(message = failure)
             session = null
             stopForeground(STOP_FOREGROUND_REMOVE)

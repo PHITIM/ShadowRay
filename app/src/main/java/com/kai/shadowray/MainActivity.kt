@@ -43,6 +43,9 @@ import com.kai.shadowray.data.ProxyNode
 import com.kai.shadowray.viewmodel.MainViewModel
 import com.kai.shadowray.rules.RuleStore
 import com.kai.shadowray.rules.RuleUpdater
+import com.kai.shadowray.updates.AppUpdateWorker
+import com.kai.shadowray.updates.UpdateStore
+import com.kai.shadowray.updates.SoftwareUpdates
 import androidx.compose.ui.platform.LocalContext
 import androidx.work.WorkManager
 import androidx.work.WorkInfo
@@ -62,6 +65,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RuleUpdater.schedule(applicationContext)
+        AppUpdateWorker.schedule(applicationContext)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -113,6 +117,19 @@ private fun ShadowRayApp(
     model: MainViewModel,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // 新版只在设置图标上放小圆点，不在连接或扫码过程中弹窗。
+    val context = LocalContext.current.applicationContext
+    val updates = remember(context) { UpdateStore(context) }
+    fun hasNewVersion() = updates.current()?.newerThan(BuildConfig.VERSION_NAME) == true
+    var hasUpdate by remember { mutableStateOf(hasNewVersion()) }
+    DisposableEffect(updates) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            hasUpdate = hasNewVersion()
+        }
+        updates.prefs.registerOnSharedPreferenceChangeListener(listener)
+        hasUpdate = hasNewVersion()
+        onDispose { updates.prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     Box(Modifier.fillMaxSize()) {
         TideBackdrop()
         Column(Modifier.safeDrawingPadding().widthIn(max = 640.dp).fillMaxSize()
@@ -129,20 +146,20 @@ private fun ShadowRayApp(
             else -> SettingsScreen(content, state,
                 model::setIpv4Only, model::setSplitRouting) { tab = 1 }
             }
-            GlassDock(tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+            GlassDock(tab, { tab = it }, Modifier.padding(horizontal = 20.dp, vertical = 10.dp), hasUpdate)
         }
     }
 }
 
 /** 统一页面标题和说明文字的间距。 */
 @Composable
-private fun PageTitle(title: String, detail: String) {
+private fun PageTitle(title: String, detail: String = "") {
     Row(Modifier.fillMaxWidth().padding(bottom = 18.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(if (title == "节点") ShadowRayIcons.Globe else androidx.compose.material.icons.Icons.Outlined.Settings,
             null, Modifier.size(29.dp), tint = Ice)
         Spacer(Modifier.width(9.dp))
         Text(title, Modifier.weight(1f), fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text(detail, fontSize = 13.sp, color = Pearl)
+        if (detail.isNotEmpty()) Text(detail, fontSize = 13.sp, color = Pearl)
     }
 }
 
@@ -176,6 +193,10 @@ private fun NodesScreen(
                 state.nodes.isEmpty() -> "支持 VLESS、VMess、Trojan、SS、SSR、Hysteria2、TUIC、WireGuard、SOCKS5 和 HTTP(S)"
                 else -> "点选节点，点击延迟测试 HTTPS 连接"
             }, Modifier.padding(top = 13.dp), color = Pearl, style = MaterialTheme.typography.bodySmall)
+            if (state.nodes.isNotEmpty() && !state.vpn.busy) {
+                Text("下载测速经该节点访问 Cloudflare，每次最多读取 5 MiB。",
+                    color = Pearl, style = MaterialTheme.typography.bodySmall)
+            }
         }
         items(state.nodes, key = { it.id }) { node ->
             val selected = node.id == state.selectedNodeId
@@ -203,10 +224,22 @@ private fun NodesScreen(
                             Spacer(Modifier.width(6.dp))
                             Text(node.latency)
                         }
+                        val testing = state.testingId == node.id
+                        TextButton(enabled = testing || (!state.locked && state.coreReady),
+                            onClick = { if (testing) model.cancelDownload() else model.testDownload(node.id) },
+                            contentPadding = PaddingValues(horizontal = 6.dp)) {
+                            Text(if (testing) "取消" else "测带宽")
+                        }
                         Spacer(Modifier.weight(1f))
                         TextButton(enabled = !state.locked, onClick = { editing = node }) { Text("编辑") }
                         TextButton(enabled = !state.locked, onClick = { deleting = node },
                             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("删除") }
+                    }
+                    if (state.testingId == node.id) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 14.dp), color = Ice)
+                    } else node.download?.let { speed ->
+                        Text("下载  $speed", Modifier.padding(bottom = 12.dp), color = Ice,
+                            style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -224,7 +257,7 @@ private fun SettingsScreen(
     openNodes: () -> Unit,
 ) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
-        PageTitle("设置", state.version?.let { "Xray $it" } ?: "检查核心")
+        PageTitle("设置")
         Glass(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 Text("路由模式", fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
@@ -267,6 +300,8 @@ private fun SettingsScreen(
         Spacer(Modifier.height(14.dp))
         RuleUpdates()
         Spacer(Modifier.height(14.dp))
+        SoftwareUpdates(state.vpn.busy)
+        Spacer(Modifier.height(14.dp))
         Glass(Modifier.fillMaxWidth()) {
             Row(Modifier.clickable(onClick = openNodes).fillMaxWidth().padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -275,7 +310,10 @@ private fun SettingsScreen(
             }
         }
         Spacer(Modifier.height(20.dp))
-        Text("ShadowRay ${BuildConfig.VERSION_NAME}", color = Pearl, style = MaterialTheme.typography.bodySmall)
+        // 版本信息只放在设置页末尾，避免占用标题栏。
+        val core = state.version?.let { "  ·  Xray $it" }.orEmpty()
+        Text("ShadowRay ${BuildConfig.VERSION_NAME}$core", modifier = Modifier.align(Alignment.CenterHorizontally),
+            color = Pearl.copy(alpha = .76f), style = MaterialTheme.typography.labelSmall)
 
     }
 }

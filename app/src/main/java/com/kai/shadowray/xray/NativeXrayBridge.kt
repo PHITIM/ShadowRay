@@ -6,6 +6,9 @@ import org.json.JSONArray
 
 /** 封装 libXray 的 JSON 调用边界，业务层无需处理原始响应结构。 */
 object NativeXrayBridge {
+    // libXray 在进程内共享一个实例，VPN、延迟探测和下载测试不能同时使用它。
+    internal val sessionLock = kotlinx.coroutines.sync.Mutex()
+
     /** 按照绑定使用的 API 版本组装请求，统一检查核心返回状态。 */
     private fun call(method: String, payload: JSONObject = JSONObject()): JSONObject {
         val request = JSONObject().put("apiVersion", 3).put("method", method).put("payload", payload)

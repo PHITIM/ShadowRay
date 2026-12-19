@@ -98,6 +98,6 @@ class NodeDraft(private val original: ProxyNode) {
         check(validated.getString("protocol") == original.protocol)
         val json = validated.toString()
         return original.copy(id = UUID.nameUUIDFromBytes(json.toByteArray()).toString(),
-            name = name, server = address, port = port, outbound = json, latencyMs = 0)
+            name = name, server = address, port = port, outbound = json, latencyMs = 0, download = null)
     }
 }

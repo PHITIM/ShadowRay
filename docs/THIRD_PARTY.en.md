@@ -6,7 +6,7 @@
 
 ShadowRay’s own code uses [GPL-3.0-only](../LICENSE). The following components retain their upstream copyrights and licenses.
 
-The [v0.3.2 release](https://github.com/PHITIM/ShadowRay/releases/tag/v0.3.2) includes the app source and `ShadowRay-upstream-0.3.2.zip`. The latter contains snapshots of the projects below, the full rule files, the extraction script, and license texts. See [fetch_core.py](../tools/fetch_core.py) and [fetch_mihomo.py](../tools/fetch_mihomo.py) for pinned Android downloads and SHA-256 digests.
+The [v0.3.3 release](https://github.com/PHITIM/ShadowRay/releases/tag/v0.3.3) includes the app source and `ShadowRay-upstream-0.3.3.zip`. The latter contains snapshots of the projects below, the full rule files, the extraction script, and license texts. See [fetch_core.py](../tools/fetch_core.py) and [fetch_mihomo.py](../tools/fetch_mihomo.py) for pinned Android downloads and SHA-256 digests.
 
 | Component | Source | License and build details |
 | --- | --- | --- |
@@ -17,4 +17,4 @@ The [v0.3.2 release](https://github.com/PHITIM/ShadowRay/releases/tag/v0.3.2) in
 
 The Go snapshots include module manifests. Rebuilding the cores requires downloading their dependencies and setting up Go and the Android NDK as directed upstream. To recreate the bundled rules, put the archived geoip.dat and geosite.dat in this project’s work directory and run tools/pack_routes.py.
 
-The Android client also uses [AndroidX and Jetpack Compose](https://android.googlesource.com/platform/frameworks/support/), [Kotlin](https://github.com/JetBrains/kotlin), [Kotlin coroutines](https://github.com/Kotlin/kotlinx.coroutines), [ZXing](https://github.com/zxing/zxing), and [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded). See the [Gradle configuration](../app/build.gradle.kts) for versions. Run `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` for the dependency tree. The public build excludes the legacy examples under extras/ads.
+The Android client uses [Gson 2.11.0](https://github.com/google/gson/tree/gson-parent-2.11.0) to parse release metadata. It also uses [AndroidX and Jetpack Compose](https://android.googlesource.com/platform/frameworks/support/), [Kotlin](https://github.com/JetBrains/kotlin), [Kotlin coroutines](https://github.com/Kotlin/kotlinx.coroutines), [ZXing](https://github.com/zxing/zxing), and [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded). See the [Gradle configuration](../app/build.gradle.kts) for versions. Run `./gradlew :app:dependencies --configuration releaseRuntimeClasspath` for the dependency tree. The public build excludes the legacy examples under extras/ads.

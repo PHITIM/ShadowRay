@@ -15,11 +15,11 @@
 ## 2. Get the source
 
 ```sh
-git clone --branch v0.3.2 --depth 1 https://github.com/PHITIM/ShadowRay.git
+git clone --branch v0.3.3 --depth 1 https://github.com/PHITIM/ShadowRay.git
 cd ShadowRay
 ```
 
-Alternatively, extract the [v0.3.2 ZIP](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.2.zip) and open a terminal in the directory containing `settings.gradle.kts`. For active development, clone the default branch instead of a release tag.
+Alternatively, extract the [v0.3.3 ZIP](https://github.com/PHITIM/ShadowRay/archive/refs/tags/v0.3.3.zip) and open a terminal in the directory containing `settings.gradle.kts`. For active development, clone the default branch instead of a release tag.
 
 ## 3. Download the cores and build
 
